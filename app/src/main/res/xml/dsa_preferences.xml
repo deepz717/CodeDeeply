@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- Appearance Category -->
+    <PreferenceCategory
+        android:title="Appearance"
+        app:iconSpaceReserved="false">
+
+        <SwitchPreferenceCompat
+            android:key="dark_mode"
+            android:title="Dark Mode"
+            android:summary="Enable dark theme"
+            android:defaultValue="true"
+            app:icon="@drawable/ic_dark_mode" />
+
+        <ListPreference
+            android:key="theme"
+            android:title="Theme"
+            android:summary="Choose app theme"
+            android:entries="@array/theme_options"
+            android:entryValues="@array/theme_values"
+            android:defaultValue="system"
+            app:icon="@drawable/ic_theme" />
+
+        <ListPreference
+            android:key="font_size"
+            android:title="Font Size"
+            android:summary="Adjust text size"
+            android:entries="@array/font_size_options"
+            android:entryValues="@array/font_size_values"
+            android:defaultValue="medium"
+            app:icon="@drawable/ic_font_size" />
+
+    </PreferenceCategory>
+
+    <!-- Code Editor Category -->
+    <PreferenceCategory
+        android:title="Code Editor"
+        app:iconSpaceReserved="false">
+
+        <SwitchPreferenceCompat
+            android:key="auto_save"
+            android:title="Auto Save"
+            android:summary="Automatically save code changes"
+            android:defaultValue="true"
+            app:icon="@drawable/ic_save" />
+
+        <ListPreference
+            android:key="default_language"
+            android:title="Default Language"
+            android:summary="Set default programming language"
+            android:entries="@array/language_options"
+            android:entryValues="@array/language_values"
+            android:defaultValue="java"
+            app:icon="@drawable/ic_code" />
+
+        <SwitchPreferenceCompat
+            android:key="show_complexity"
+            android:title="Show Complexity"
+            android:summary="Display time and space complexity"
+            android:defaultValue="true"
+            app:icon="@drawable/ic_complexity" />
+
+        <SwitchPreferenceCompat
+            android:key="enable_animations"
+            android:title="Enable Animations"
+            android:summary="Show visual animations"
+            android:defaultValue="true"
+            app:icon="@drawable/ic_animation" />
+
+        <EditTextPreference
+            android:key="font_family"
+            android:title="Font Family"
+            android:summary="Code editor font"
+            android:dialogTitle="Enter font family"
+            android:defaultValue="monospace"
+            app:icon="@drawable/ic_font" />
+
+        <ListPreference
+            android:key="tab_size"
+            android:title="Tab Size"
+            android:summary="Number of spaces per tab"
+            android:entries="@array/tab_size_options"
+            android:entryValues="@array/tab_size_values"
+            android:defaultValue="4"
+            app:icon="@drawable/ic_tab" />
+
+    </PreferenceCategory>
+
+    <!-- Practice Settings Category -->
+    <PreferenceCategory
+        android:title="Practice"
+        app:iconSpaceReserved="false">
+
+        <SwitchPreferenceCompat
+            android:key="show_hints"
+            android:title="Show Hints"
+            android:summary="Display problem hints"
+            android:defaultValue="true"
+            app:icon="@drawable/ic_hint" />
+
+        <SwitchPreferenceCompat
+            android:key="auto_next_problem"
+            android:title="Auto Next Problem"
+            android:summary="Automatically go to next problem after solving"
+            android:defaultValue="false"
+            app:icon="@drawable/ic_next" />
+
+        <ListPreference
+            android:key="difficulty_filter"
+            android:title="Default Difficulty"
+            android:summary="Default difficulty filter"
+            android:entries="@array/difficulty_options"
+            android:entryValues="@array/difficulty_values"
+            android:defaultValue="all"
+            app:icon="@drawable/ic_difficulty" />
+
+        <SwitchPreferenceCompat
+            android:key="show_solved"
+            android:title="Show Solved Problems"
+            android:summary="Display already solved problems"
+            android:defaultValue="true"
+            app:icon="@drawable/ic_check" />
+
+    </PreferenceCategory>
+
+    <!-- Notifications Category -->
+    <PreferenceCategory
+        android:title="Notifications"
+        app:iconSpaceReserved="false">
+
+        <SwitchPreferenceCompat
+            android:key="notifications_enabled"
+            android:title="Enable Notifications"
+            android:summary="Receive app notifications"
+            android:defaultValue="true"
+            app:icon="@drawable/ic_notifications" />
+
+        <SwitchPreferenceCompat
+            android:key="daily_reminder"
+            android:title="Daily Practice Reminder"
+            android:summary="Get daily practice notifications"
+            android:defaultValue="true"
+            app:icon="@drawable/ic_reminder" />
+
+        <SwitchPreferenceCompat
+            android:key="progress_updates"
+            android:title="Progress Updates"
+            android:summary="Receive progress notifications"
+            android:defaultValue="true"
+            app:icon="@drawable/ic_progress" />
+
+        <SwitchPreferenceCompat
+            android:key="new_problems"
+            android:title="New Problems"
+            android:summary="Notify about new problems"
+            android:defaultValue="true"
+            app:icon="@drawable/ic_new" />
+
+    </PreferenceCategory>
+
+    <!-- Data & Sync Category -->
+    <PreferenceCategory
+        android:title="Data and Sync"
+        app:iconSpaceReserved="false">
+
+        <SwitchPreferenceCompat
+            android:key="auto_sync"
+            android:title="Auto Sync"
+            android:summary="Automatically sync progress"
+            android:defaultValue="true"
+            app:icon="@drawable/ic_sync" />
+
+        <SwitchPreferenceCompat
+            android:key="backup_enabled"
+            android:title="Cloud Backup"
+            android:summary="Backup progress to cloud"
+            android:defaultValue="true"
+            app:icon="@drawable/ic_backup" />
+
+        <Preference
+            android:key="export_data"
+            android:title="Export Data"
+            android:summary="Export your progress and solutions"
+            app:icon="@drawable/ic_export" />
+
+        <Preference
+            android:key="clear_cache"
+            android:title="Clear Cache"
+            android:summary="Clear app cache and temporary files"
+            app:icon="@drawable/ic_clear" />
+
+        <Preference
+            android:key="reset_progress"
+            android:title="Reset All Progress"
+            android:summary="Delete all your progress data"
+            app:icon="@drawable/ic_reset" />
+
+    </PreferenceCategory>
+
+    <!-- About Category -->
+    <PreferenceCategory
+        android:title="About"
+        app:iconSpaceReserved="false">
+
+        <Preference
+            android:key="version"
+            android:title="Version"
+            android:summary="1.0.0"
+            android:selectable="false"
+            app:icon="@drawable/ic_version" />
+
+        <Preference
+            android:key="privacy_policy"
+            android:title="Privacy Policy"
+            app:icon="@drawable/ic_privacy" />
+
+        <Preference
+            android:key="terms_of_service"
+            android:title="Terms of Service"
+            app:icon="@drawable/ic_terms" />
+
+        <Preference
+            android:key="contact_support"
+            android:title="Contact Support"
+            app:icon="@drawable/ic_support" />
+
+        <Preference
+            android:key="rate_app"
+            android:title="Rate App"
+            app:icon="@drawable/ic_star" />
+
+        <Preference
+            android:key="share_app"
+            android:title="Share App"
+            app:icon="@drawable/ic_share" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>

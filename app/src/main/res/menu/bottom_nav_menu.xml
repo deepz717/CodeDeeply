@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/nav_home"
+        android:icon="@drawable/ic_home"
+        android:title="Home" />
+
+    <item
+        android:id="@+id/nav_dsa_home"
+        android:icon="@drawable/ic_dsa"
+        android:title="DSA" />
+
+    <item
+        android:id="@+id/nav_practice"
+        android:icon="@drawable/ic_code"
+        android:title="Practice" />
+
+
+
+    <item
+        android:id="@+id/nav_profile"
+        android:icon="@drawable/ic_profile"
+        android:title="Profile" />
+
+</menu>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/menu_bookmark"
+        android:icon="@drawable/ic_bookmark_outline"
+        android:title="Bookmark"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_share"
+        android:icon="@drawable/ic_share"
+        android:title="Share"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_notes"
+        android:icon="@drawable/ic_notes"
+        android:title="Notes"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_hint"
+        android:icon="@drawable/ic_lightbulb"
+        android:title="Hint"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_solution"
+        android:icon="@drawable/ic_solution"
+        android:title="Solution"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_discuss"
+        android:icon="@drawable/ic_discuss"
+        android:title="Discuss"
+        app:showAsAction="ifRoom" />
+
+</menu>

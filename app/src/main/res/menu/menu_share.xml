@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/menu_share_problem"
+        android:icon="@drawable/ic_share"
+        android:title="Share Problem"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_share_solution"
+        android:icon="@drawable/ic_code"
+        android:title="Share Solution"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_share_progress"
+        android:icon="@drawable/ic_stats"
+        android:title="Share Progress"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_share_app"
+        android:icon="@drawable/ic_share_app"
+        android:title="Share App"
+        app:showAsAction="ifRoom" />
+
+</menu>

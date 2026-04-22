@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "124771043514",
+    "project_id": "codedeeply-93112",
+    "storage_bucket": "codedeeply-93112.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:124771043514:android:ebda7994ef1f06fce29a83",
+        "android_client_info": {
+          "package_name": "com.example.codedeeply"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBcPXLb0l0bwVAxYuLpg3kBkXftkAw2ISA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

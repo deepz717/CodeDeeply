@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/menu_bookmark_add"
+        android:icon="@drawable/ic_bookmark_outline"
+        android:title="Add Bookmark"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_bookmark_remove"
+        android:icon="@drawable/ic_bookmark_filled"
+        android:title="Remove Bookmark"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_bookmark_view"
+        android:icon="@drawable/ic_bookmarks"
+        android:title="View Bookmarks"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_bookmark_export"
+        android:icon="@drawable/ic_export"
+        android:title="Export Bookmarks"
+        app:showAsAction="ifRoom" />
+
+</menu>

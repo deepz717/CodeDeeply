@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/menu_notes_add"
+        android:icon="@drawable/ic_add_note"
+        android:title="Add Note"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_notes_view"
+        android:icon="@drawable/ic_notes"
+        android:title="View Notes"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_notes_export"
+        android:icon="@drawable/ic_export"
+        android:title="Export Notes"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_notes_clear"
+        android:icon="@drawable/ic_clear"
+        android:title="Clear Notes"
+        app:showAsAction="ifRoom" />
+
+</menu>

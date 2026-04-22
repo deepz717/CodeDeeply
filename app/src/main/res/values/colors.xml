@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="secondary_text">#757575</color>
+    <color name="white_transparent_20">#33FFFFFF</color>
+    <!-- Language Card Colors -->
+    <color name="background_dark">#0F172A</color>
+    <color name="surface_dark">#1E293B</color>
+    <!-- Arrays -->
+    <color name="gradient_array_start">#4CAF50</color>
+    <color name="gradient_array_end">#81C784</color>
+    <color name="error_light">#FDECEA</color>
+    <!-- Bottom Navigation -->
+    <color name="bottom_nav_icon_color">@android:color/white</color>
+    <color name="bottom_nav_text_color">@android:color/white</color>
+    <!-- Linked List -->
+    <color name="gradient_linked_list_start">#2196F3</color>
+    <color name="gradient_linked_list_end">#64B5F6</color>
+
+    <!-- Trees -->
+    <color name="gradient_tree_start">#388E3C</color>
+    <color name="gradient_tree_end">#66BB6A</color>
+    <!-- Success -->
+    <color name="success_bg">#E8F5E9</color>
+    <color name="success_text">#2E7D32</color>
+
+    <!-- Error -->
+    <color name="error_bg">#FDECEA</color>
+    <color name="error_text">#B3261E</color>
+
+    <!-- Graphs -->
+    <color name="gradient_graph_start">#9C27B0</color>
+    <color name="gradient_graph_end">#BA68C8</color>
+
+    <!-- Dynamic Programming -->
+    <color name="gradient_dp_start">#FF9800</color>
+    <color name="gradient_dp_end">#FFB74D</color>
+
+    <!-- Default -->
+    <color name="gradient_default_start">#607D8B</color>
+    <color name="gradient_default_end">#90A4AE</color>
+
+    <color name="surface_variant_dark">#334155</color>
+    <!-- Status Colors -->
+    <color name="green">#4CAF50</color>
+    <color name="red">#F44336</color>
+    <color name="orange">#FF9800</color>
+    <color name="gold">#FFD700</color>
+    <color name="white_transparent_50">#80FFFFFF</color>
+    <color name="chip_background">#F0F0F0</color>
+    <!-- Language-specific gradient colors -->
+    <color name="gradient_python_start">#3776AB</color>
+    <color name="gradient_python_end">#FFD43B</color>
+
+    <color name="gradient_java_start">#007396</color>
+    <color name="gradient_java_end">#ED8B00</color>
+
+    <color name="gradient_javascript_start">#F7DF1E</color>
+    <color name="gradient_javascript_end">#000000</color>
+
+    <color name="gradient_cpp_start">#00599C</color>
+    <color name="gradient_cpp_end">#004482</color>
+
+    <color name="gradient_html_start">#E34F26</color>
+    <color name="gradient_html_end">#F06529</color>
+
+    <color name="gradient_css_start">#1572B6</color>
+    <color name="gradient_css_end">#33A9DC</color>
+
+    <color name="gradient_c_start">#A8B9CC</color>
+    <color name="gradient_c_end">#555555</color>
+
+
+
+    <color name="gradient_sql_start">#4479A1</color>
+    <color name="gradient_sql_end">#336791</color>
+
+
+    <!-- Bottom Navigation Colors -->
+    <color name="bottom_nav_icon">@color/selector_bottom_nav_icon</color>
+    <color name="bottom_nav_text">@color/selector_bottom_nav_text</color>
+        <color name="primary">#6200EE</color>
+        <color name="primary_dark">#3700B3</color>
+        <color name="primary_light">#BB86FC</color>
+
+        <!-- Secondary Colors -->
+        <color name="secondary">#03DAC6</color>
+        <color name="secondary_dark">#018786</color>
+        <color name="secondary_light">#66FFF9</color>
+
+        <!-- Background & Surface -->
+        <color name="background">#FFFFFF</color>
+        <color name="surface">#FFFFFF</color>
+        <color name="surface_variant">#F5F5F5</color>
+
+        <!-- Text Colors -->
+        <color name="text_primary">#212121</color>
+        <color name="text_secondary">#757575</color>
+        <color name="text_hint">#BDBDBD</color>
+
+        <!-- Status Colors -->
+        <color name="success">#4CAF50</color>
+        <color name="error">#F44336</color>
+        <color name="warning">#FF9800</color>
+        <color name="info">#2196F3</color>
+
+        <!-- Utility Colors -->
+        <color name="divider">#E0E0E0</color>
+        <color name="light_gray">#F0F0F0</color>
+        <color name="dark_gray">#424242</color>
+
+        <!-- Gradient Colors -->
+        <color name="gradient_1_start">#FF6B6B</color>
+        <color name="gradient_1_end">#FFE66D</color>
+        <color name="gradient_2_start">#48DBFB</color>
+        <color name="gradient_2_end">#6A82FB</color>
+        <color name="gradient_3_start">#A3BFFA</color>
+        <color name="gradient_3_end">#667EEA</color>
+        <color name="gradient_4_start">#F093FB</color>
+        <color name="gradient_4_end">#F5576C</color>
+        <color name="gradient_5_start">#4FACFE</color>
+        <color name="gradient_5_end">#00F2FE</color>
+
+</resources>

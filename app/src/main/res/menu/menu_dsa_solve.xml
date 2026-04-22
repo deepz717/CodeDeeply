@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/menu_hint"
+        android:title="Hint"
+        android:icon="@drawable/ic_lightbulb"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_discuss"
+        android:title="Discuss"
+        android:icon="@drawable/ic_forum"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_solutions"
+        android:title="Solutions"
+        android:icon="@drawable/ic_solution"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_compile"
+        android:title="Compile"
+        android:icon="@drawable/ic_code"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_settings"
+        android:title="Settings"
+        android:icon="@drawable/ic_settings"
+        app:showAsAction="never" />
+
+</menu>

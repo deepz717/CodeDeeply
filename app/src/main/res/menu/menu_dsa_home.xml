@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/menu_visualizer"
+        android:icon="@drawable/ic_visualize"
+        android:title="Visualizer"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_complexity"
+        android:icon="@drawable/ic_complexity"
+        android:title="Complexity"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_stats"
+        android:icon="@drawable/ic_stats"
+        android:title="Stats"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_settings"
+        android:icon="@drawable/ic_settings"
+        android:title="Settings"
+        app:showAsAction="ifRoom" />
+
+</menu>

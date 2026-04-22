@@ -1,0 +1,29 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Database cylinder -->
+    <path
+        android:fillColor="@color/white"
+        android:pathData="
+            M12,2
+            C7.58,2 4,3.79 4,6
+            V18
+            C4,20.21 7.58,22 12,22
+            C16.42,22 20,20.21 20,18
+            V6
+            C20,3.79 16.42,2 12,2 Z" />
+
+    <!-- Top ellipse -->
+    <path
+        android:fillColor="@color/white_transparent_20"
+        android:pathData="
+            M12,2
+            C7.58,2 4,3.79 4,6
+            C4,8.21 7.58,10 12,10
+            C16.42,10 20,8.21 20,6
+            C20,3.79 16.42,2 12,2 Z" />
+
+</vector>

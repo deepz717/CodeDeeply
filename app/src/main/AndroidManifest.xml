@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.codedeeply">
+
+    <!-- Required permissions -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
+    <application
+        android:name="com.example.codedeeply.CodeDeeplyApp"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="CodeDeeply"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.CodeDeeply"
+        android:usesCleartextTraffic="true">
+
+        <!-- Splash Activity (Launcher) -->
+        <activity
+            android:name=".auth.SplashActivity"
+            android:exported="true"
+            >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Authentication Activities -->
+        <activity
+            android:name=".auth.LoginActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".auth.RegisterActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Main Home Activity -->
+        <activity
+            android:name=".home.HomeActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply"
+            android:launchMode="singleTop" />
+        <!-- DSA Home Activity -->
+        <activity
+            android:name=".dsa.DSAHomeActivity"
+            android:exported="false"
+            android:launchMode="standard"
+            android:theme="@style/Theme.CodeDeeply"
+            android:parentActivityName=".home.HomeActivity"
+            android:windowSoftInputMode="adjustResize">
+            <!-- Meta-data for back navigation -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".home.HomeActivity" />
+        </activity>
+
+
+
+        <activity
+            android:name=".compiler.CompilerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply" />
+
+        <activity
+            android:name=".quiz.QuizActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply" />
+
+        <activity
+            android:name=".tutorial.TutorialActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply" />
+
+        <activity
+            android:name=".dsa.DSATopicActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply" />
+
+        <activity
+            android:name=".dsa.DSAProblemActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply" />
+
+        <activity
+            android:name=".dsa.DSAPracticeActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply" />
+
+        <activity
+            android:name=".dsa.VisualizerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply" />
+
+        <activity
+            android:name=".dsa.ComplexityActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply" />
+
+        <activity
+            android:name=".dsa.DSASettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply" />
+        <!-- Language Detail Activity -->
+        <activity
+            android:name=".home.LanguageDetailActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply" />
+
+        <!-- Help Activity -->
+        <activity
+            android:name=".home.HelpActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply" />
+
+        <activity android:name=".dsa.DSASpecificCompilerActivity"/>
+
+
+
+        <activity
+            android:name=".quiz.QuizResultActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply" />
+
+        <!-- Services (if any) -->
+
+        <!-- Receivers (if any) -->
+
+        <!-- Providers (if any) -->
+
+    </application>
+
+</manifest>

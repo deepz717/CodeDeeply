@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Theme Options -->
+    <string-array name="theme_options">
+        <item>System Default</item>
+        <item>Light</item>
+        <item>Dark</item>
+        <item>Blue</item>
+        <item>Green</item>
+        <item>Purple</item>
+    </string-array>
+
+    <string-array name="theme_values">
+        <item>system</item>
+        <item>light</item>
+        <item>dark</item>
+        <item>blue</item>
+        <item>green</item>
+        <item>purple</item>
+    </string-array>
+
+    <!-- Font Size Options -->
+    <string-array name="font_size_options">
+        <item>Small</item>
+        <item>Medium</item>
+        <item>Large</item>
+        <item>Extra Large</item>
+    </string-array>
+
+    <string-array name="font_size_values">
+        <item>small</item>
+        <item>medium</item>
+        <item>large</item>
+        <item>xlarge</item>
+    </string-array>
+
+    <!-- Language Options -->
+    <string-array name="language_options">
+        <item>Java</item>
+        <item>Python</item>
+        <item>C++</item>
+        <item>JavaScript</item>
+        <item>Kotlin</item>
+        <item>C</item>
+        <item>C#</item>
+        <item>Swift</item>
+    </string-array>
+
+    <string-array name="language_values">
+        <item>java</item>
+        <item>python</item>
+        <item>cpp</item>
+        <item>javascript</item>
+        <item>kotlin</item>
+        <item>c</item>
+        <item>csharp</item>
+        <item>swift</item>
+    </string-array>
+
+    <!-- Tab Size Options -->
+    <string-array name="tab_size_options">
+        <item>2 spaces</item>
+        <item>4 spaces</item>
+        <item>8 spaces</item>
+        <item>Tab character</item>
+    </string-array>
+
+    <string-array name="tab_size_values">
+        <item>2</item>
+        <item>4</item>
+        <item>8</item>
+        <item>tab</item>
+    </string-array>
+
+    <!-- Difficulty Options -->
+    <string-array name="difficulty_options">
+        <item>All</item>
+        <item>Easy</item>
+        <item>Medium</item>
+        <item>Hard</item>
+    </string-array>
+
+    <string-array name="difficulty_values">
+        <item>all</item>
+        <item>easy</item>
+        <item>medium</item>
+        <item>hard</item>
+    </string-array>
+
+    <!-- Sorting Options -->
+    <string-array name="sort_options">
+        <item>Difficulty</item>
+        <item>Acceptance Rate</item>
+        <item>Frequency</item>
+        <item>Alphabetical</item>
+        <item>Random</item>
+    </string-array>
+
+    <string-array name="sort_values">
+        <item>difficulty</item>
+        <item>acceptance</item>
+        <item>frequency</item>
+        <item>alphabetical</item>
+        <item>random</item>
+    </string-array>
+    <!-- Programming Languages for Spinner -->
+    <string-array name="programming_languages">
+        <item>Java</item>
+        <item>Python</item>
+        <item>C++</item>
+        <item>JavaScript</item>
+        <item>C</item>
+        <item>Kotlin</item>
+        <item>Swift</item>
+        <item>Go</item>
+        <item>Rust</item>
+        <item>TypeScript</item>
+    </string-array>
+    <!-- Difficulty options for spinners -->
+    <string-array name="difficulty_array">
+        <item>All</item>
+        <item>Easy</item>
+        <item>Medium</item>
+        <item>Hard</item>
+    </string-array>
+
+    <!-- Topic categories -->
+    <string-array name="topic_categories">
+        <item>All</item>
+        <item>Arrays</item>
+        <item>Linked Lists</item>
+        <item>Stacks &amp; Queues</item>
+        <item>Trees</item>
+        <item>Graphs</item>
+        <item>Dynamic Programming</item>
+        <item>Sorting</item>
+        <item>Searching</item>
+        <item>Hashing</item>
+        <item>Strings</item>
+        <item>Recursion</item>
+    </string-array>
+
+    <!-- Sort options -->
+    <string-array name="sort_options_array">
+        <item>Difficulty (Easy to Hard)</item>
+        <item>Difficulty (Hard to Easy)</item>
+        <item>Acceptance Rate (High to Low)</item>
+        <item>Acceptance Rate (Low to High)</item>
+        <item>Frequency (High to Low)</item>
+        <item>Alphabetical (A-Z)</item>
+        <item>Alphabetical (Z-A)</item>
+    </string-array>
+</resources>
