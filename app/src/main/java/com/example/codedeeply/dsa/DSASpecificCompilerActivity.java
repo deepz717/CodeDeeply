@@ -1923,7 +1923,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
 
     private void showSolutionInView(String language, FrameLayout frameLayout) {
         TextView textView = new TextView(this);
-        String solution = getSolutionForLanguage(language);
+        String solution = getSolutionPreviewForLanguage(language);
         textView.setText(solution == null
                 ? "No reference implementation is available for this problem yet.\n\n"
                     + "Write a complete " + language + " program that reads the input format shown in the Problem tab, "
@@ -1939,6 +1939,13 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
 
         frameLayout.removeAllViews();
         frameLayout.addView(scrollView);
+    }
+
+    private String getSolutionPreviewForLanguage(String language) {
+        if (problemSpec != null) {
+            return DsaStarterCode.getPrograms(this, language).get(problemId);
+        }
+        return getSolutionForLanguage(language);
     }
 
     private String getSelectedSolutionLanguage(TabLayout tabLayout) {
