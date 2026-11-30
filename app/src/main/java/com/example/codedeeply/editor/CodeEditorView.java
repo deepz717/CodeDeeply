@@ -3,7 +3,9 @@ package com.example.codedeeply.editor;
 import android.content.Context;
 import android.graphics.Color;
 import android.text.Editable;
+import android.text.Spannable;
 import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.View;
@@ -85,7 +87,7 @@ public class CodeEditorView extends LinearLayout {
         lineNumbers.setTypeface(getTypeface("monospace"));
         lineNumbers.setPadding(16, 16, 16, 16);
         lineNumbers.setGravity(Gravity.TOP | Gravity.END);
-        lineNumbers.setBackgroundColor(Color.parseColor("#F9FAFB"));
+        lineNumbers.setBackgroundColor(backgroundColor);
         lineNumbers.setText("1\n");
 
         addView(lineNumbers);
@@ -146,7 +148,10 @@ public class CodeEditorView extends LinearLayout {
 
     private void updateLineNumbers() {
         String text = codeEditor.getText().toString();
-        int lines = text.isEmpty() ? 1 : text.split("\n").length;
+        int lines = 1;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) == '\n') lines++;
+        }
 
         StringBuilder lineNumbersText = new StringBuilder();
         for (int i = 1; i <= lines; i++) {
@@ -157,22 +162,24 @@ public class CodeEditorView extends LinearLayout {
     }
 
     private void applySyntaxHighlighting() {
-        String text = codeEditor.getText().toString();
-        if (text.isEmpty()) return;
+        Editable text = codeEditor.getText();
+        ForegroundColorSpan[] oldSpans = text.getSpans(0, text.length(), ForegroundColorSpan.class);
+        for (ForegroundColorSpan span : oldSpans) text.removeSpan(span);
+        if (text.length() == 0) return;
 
-        // Save cursor position
-        int selectionStart = codeEditor.getSelectionStart();
-        int selectionEnd = codeEditor.getSelectionEnd();
+        applyPattern(text, keywordPattern, keywordColor);
+        applyPattern(text, numberPattern, numberColor);
+        applyPattern(text, stringPattern, stringColor);
+        applyPattern(text, commentPattern, commentColor);
+    }
 
-        // Create spannable string with syntax highlighting
-        // This is a simplified implementation
-        // In a real app, you'd use SpannableStringBuilder
-
-        // For now, we'll just update the text color for demonstration
-        // Full syntax highlighting would require a more complex implementation
-
-        // Reset cursor position
-        codeEditor.setSelection(selectionStart, selectionEnd);
+    private void applyPattern(Editable text, Pattern pattern, int color) {
+        if (pattern == null || pattern.pattern().isEmpty()) return;
+        java.util.regex.Matcher matcher = pattern.matcher(text);
+        while (matcher.find()) {
+            text.setSpan(new ForegroundColorSpan(color), matcher.start(), matcher.end(),
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
     }
 
     private void initializePatterns(String language) {
@@ -228,6 +235,20 @@ public class CodeEditorView extends LinearLayout {
                 commentPattern = Pattern.compile("//.*|/\\*[\\s\\S]*?\\*/");
                 stringPattern = Pattern.compile("\"[^\"]*\"|'[^']*'|`[^`]*`");
                 numberPattern = Pattern.compile("\\b\\d+(\\.\\d+)?\\b");
+                break;
+
+            case "html":
+                keywordPattern = Pattern.compile("</?[a-zA-Z][^>]*?>");
+                commentPattern = Pattern.compile("<!--[\\s\\S]*?-->");
+                stringPattern = Pattern.compile("\\b[a-zA-Z_:][-a-zA-Z0-9_:.]*(?=\\s*=)|\"[^\"]*\"|'[^']*'");
+                numberPattern = Pattern.compile("\\b\\d+(?:\\.\\d+)?(?:px|em|rem|%|vh|vw)?\\b");
+                break;
+
+            case "css":
+                keywordPattern = Pattern.compile("(?m)(?:^|[;{])\\s*[-a-zA-Z]+(?=\\s*:)|\\b(important|inherit|initial|unset|auto|none|block|flex|grid|relative|absolute|fixed)\\b");
+                commentPattern = Pattern.compile("/\\*[\\s\\S]*?\\*/");
+                stringPattern = Pattern.compile("\"[^\"]*\"|'[^']*'");
+                numberPattern = Pattern.compile("\\b\\d+(?:\\.\\d+)?(?:px|em|rem|%|vh|vw|deg|s|ms)?\\b");
                 break;
 
             default:
@@ -331,8 +352,9 @@ public class CodeEditorView extends LinearLayout {
 
         codeEditor.setTextColor(defaultColor);
         codeEditor.setBackgroundColor(backgroundColor);
+        setBackgroundColor(backgroundColor);
         lineNumbers.setTextColor(lineNumberColor);
-        lineNumbers.setBackgroundColor(Color.parseColor("#F9FAFB"));
+        lineNumbers.setBackgroundColor(backgroundColor);
 
         applySyntaxHighlighting();
     }

@@ -23,11 +23,15 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.*;
 
 public class DSAPracticeActivity extends AppCompatActivity
-    implements DSAProblemAdapter.ProblemClickListener {
+        implements DSAProblemAdapter.ProblemClickListener {
 
     private RecyclerView rvProblems;
     private ProgressBar progressBar;
-    private TextView tvEmpty, tvStats;
+
+    // FIX: Changed from TextView to LinearLayout
+    private LinearLayout tvEmpty;  // ← Changed here
+    private TextView tvStats;      // ← This stays as TextView
+
     private ChipGroup chipGroupTopics, chipGroupDifficulty;
     private Spinner spinnerSort;
 
@@ -37,7 +41,7 @@ public class DSAPracticeActivity extends AppCompatActivity
     private DSAProblemAdapter adapter;
     private StriverA2ZDatabase localDB;
 
-    // 🔥 Firebase (SAFE)
+    // Firebase (SAFE)
     private FirebaseFirestore firestore;
     private FirebaseAuth auth;
     private boolean firestoreEnabled = false;
@@ -73,8 +77,11 @@ public class DSAPracticeActivity extends AppCompatActivity
     private void initViews() {
         rvProblems = findViewById(R.id.rvProblems);
         progressBar = findViewById(R.id.progressBar);
-        tvEmpty = findViewById(R.id.tvEmpty);
-        tvStats = findViewById(R.id.tvStats);
+
+        // FIX: Now this works because tvEmpty is LinearLayout in both XML and Java
+        tvEmpty = findViewById(R.id.tvEmpty);  // ← Now works correctly
+        tvStats = findViewById(R.id.tvStats);   // ← TextView
+
         chipGroupTopics = findViewById(R.id.chipGroupTopics);
         chipGroupDifficulty = findViewById(R.id.chipGroupDifficulty);
         spinnerSort = findViewById(R.id.spinnerSort);
@@ -98,28 +105,30 @@ public class DSAPracticeActivity extends AppCompatActivity
         setupDifficultyChips();
 
         ArrayAdapter<String> sortAdapter = new ArrayAdapter<>(
-            this,
-            android.R.layout.simple_spinner_item,
-            new String[]{"Difficulty", "Acceptance Rate", "Frequency", "Random"}
+                this,
+                android.R.layout.simple_spinner_item,
+                new String[]{"Difficulty", "Acceptance Rate", "Frequency", "Random"}
         );
         sortAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerSort.setAdapter(sortAdapter);
 
         spinnerSort.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> p, View v, int i, long l) {
+            @Override
+            public void onItemSelected(AdapterView<?> p, View v, int i, long l) {
                 currentSort = p.getItemAtPosition(i).toString().toLowerCase();
                 applyFilters();
             }
-            @Override public void onNothingSelected(AdapterView<?> p) {}
+            @Override
+            public void onNothingSelected(AdapterView<?> p) {}
         });
     }
 
     private void setupTopicChips() {
         String[] topics = {
-            "Arrays","Linked Lists","Trees","Graphs",
-            "Dynamic Programming","Strings","Sorting",
-            "Searching","Stacks & Queues","Recursion",
-            "Greedy","Bit Manipulation"
+                "Arrays","Linked Lists","Trees","Graphs",
+                "Dynamic Programming","Strings","Sorting",
+                "Searching","Stacks & Queues","Recursion",
+                "Greedy","Bit Manipulation"
         };
 
         chipGroupTopics.removeAllViews();
@@ -128,11 +137,22 @@ public class DSAPracticeActivity extends AppCompatActivity
             Chip chip = new Chip(this);
             chip.setText(t);
             chip.setCheckable(true);
-            chip.setOnClickListener(v -> {
-                if (chip.isChecked()) selectedTopics.add(t);
-                else selectedTopics.remove(t);
+            chip.setChipBackgroundColorResource(R.color.chip_background_light);
+            chip.setTextColor(getResources().getColor(R.color.text_primary));
+
+            chip.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (isChecked) {
+                    selectedTopics.add(t);
+                    chip.setChipBackgroundColorResource(R.color.primary);
+                    chip.setTextColor(getResources().getColor(android.R.color.white));
+                } else {
+                    selectedTopics.remove(t);
+                    chip.setChipBackgroundColorResource(R.color.chip_background_light);
+                    chip.setTextColor(getResources().getColor(R.color.text_primary));
+                }
                 applyFilters();
             });
+
             chipGroupTopics.addView(chip);
         }
     }
@@ -145,12 +165,37 @@ public class DSAPracticeActivity extends AppCompatActivity
             Chip chip = new Chip(this);
             chip.setText(d);
             chip.setCheckable(true);
-            chip.setOnClickListener(v -> {
-                if (chip.isChecked()) selectedDifficulties.add(d);
-                else selectedDifficulties.remove(d);
+            chip.setChipBackgroundColorResource(R.color.chip_background_light);
+            chip.setTextColor(getResources().getColor(R.color.text_primary));
+
+            // Set difficulty color
+            int color = getDifficultyColor(d);
+            chip.setChipStrokeColorResource(color);
+            chip.setChipStrokeWidth(1f);
+
+            chip.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (isChecked) {
+                    selectedDifficulties.add(d);
+                    chip.setChipBackgroundColorResource(color);
+                    chip.setTextColor(getResources().getColor(android.R.color.white));
+                } else {
+                    selectedDifficulties.remove(d);
+                    chip.setChipBackgroundColorResource(R.color.chip_background_light);
+                    chip.setTextColor(getResources().getColor(R.color.text_primary));
+                }
                 applyFilters();
             });
+
             chipGroupDifficulty.addView(chip);
+        }
+    }
+
+    private int getDifficultyColor(String difficulty) {
+        switch (difficulty) {
+            case "Easy": return R.color.success;
+            case "Medium": return R.color.warning;
+            case "Hard": return R.color.error;
+            default: return R.color.primary;
         }
     }
 
@@ -186,7 +231,7 @@ public class DSAPracticeActivity extends AppCompatActivity
             }
 
             if (!selectedDifficulties.isEmpty()
-                && !selectedDifficulties.contains(p.getDifficulty()))
+                    && !selectedDifficulties.contains(p.getDifficulty()))
                 continue;
 
             filteredProblems.add(p);
@@ -194,22 +239,25 @@ public class DSAPracticeActivity extends AppCompatActivity
 
         sortProblems();
 
-        // 🔥 CRITICAL FIX (COPY LIST)
+        // CRITICAL FIX (COPY LIST)
         adapter.updateList(new ArrayList<>(filteredProblems));
 
+        // FIX: Now tvEmpty is LinearLayout, but setVisibility works on both
         tvEmpty.setVisibility(filteredProblems.isEmpty() ? View.VISIBLE : View.GONE);
         updateStats();
     }
 
     private void sortProblems() {
+        if ("random".equals(currentSort)) {
+            Collections.shuffle(filteredProblems);
+            return;
+        }
         Collections.sort(filteredProblems, (a, b) -> {
             switch (currentSort) {
                 case "acceptance rate":
                     return Double.compare(b.getAcceptanceRate(), a.getAcceptanceRate());
                 case "frequency":
                     return Double.compare(b.getFrequency(), a.getFrequency());
-                case "random":
-                    return new Random().nextInt(3) - 1;
                 default:
                     return diffVal(a) - diffVal(b);
             }
@@ -234,8 +282,8 @@ public class DSAPracticeActivity extends AppCompatActivity
                 case "Hard": h++; break;
             }
         }
-        tvStats.setText("Total: " + filteredProblems.size()
-            + " • Easy:" + e + " Medium:" + m + " Hard:" + h);
+        tvStats.setText("📊 Total: " + filteredProblems.size()
+                + "  🟢 E:" + e + "  🟡 M:" + m + "  🔴 H:" + h);
     }
 
     private String mapTopic(String ui) {
@@ -249,13 +297,46 @@ public class DSAPracticeActivity extends AppCompatActivity
         }
     }
 
-    @Override public void onProblemClick(DSAProblem p) { open(p); }
-    @Override public void onSolveClick(DSAProblem p) { open(p); }
-    @Override public void onBookmarkClick(DSAProblem p, boolean b) {
-        if (!firestoreEnabled || auth.getCurrentUser() == null) return;
-        // Firestore safe – no crash if disabled
+    @Override
+    public void onProblemClick(DSAProblem p) {
+        open(p);
     }
-    @Override public void onSolutionClick(DSAProblem p) {}
+
+    @Override
+    public void onSolveClick(DSAProblem p) {
+        open(p);
+    }
+
+    @Override
+    public void onBookmarkClick(DSAProblem p, boolean b) {
+        if (!firestoreEnabled || auth.getCurrentUser() == null) {
+            Toast.makeText(this, "Sign in to sync bookmarks", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String userId = auth.getCurrentUser().getUid();
+        com.google.firebase.firestore.DocumentReference reference = firestore.collection("users")
+                .document(userId).collection("bookmarks").document(p.getId());
+        if (b) {
+            Map<String, Object> bookmark = new HashMap<>();
+            bookmark.put("problemId", p.getId());
+            bookmark.put("topicId", p.getTopicId() == null ? "" : p.getTopicId());
+            bookmark.put("title", p.getTitle());
+            bookmark.put("bookmarked", true);
+            bookmark.put("timestamp", new Date());
+            reference.set(bookmark).addOnFailureListener(error -> {
+                adapter.setBookmarkState(p.getId(), false);
+                Toast.makeText(this, "Could not save bookmark", Toast.LENGTH_SHORT).show();
+            });
+        } else {
+            reference.delete().addOnFailureListener(error -> {
+                adapter.setBookmarkState(p.getId(), true);
+                Toast.makeText(this, "Could not remove bookmark", Toast.LENGTH_SHORT).show();
+            });
+        }
+    }
+
+    @Override
+    public void onSolutionClick(DSAProblem p) {}
 
     private void open(DSAProblem p) {
         Intent i = new Intent(this, DSASpecificCompilerActivity.class);
@@ -265,7 +346,10 @@ public class DSAPracticeActivity extends AppCompatActivity
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == android.R.id.home) finish();
-        return true;
+        if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 }

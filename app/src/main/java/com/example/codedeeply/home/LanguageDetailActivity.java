@@ -9,6 +9,7 @@ import com.example.codedeeply.R;
 import com.example.codedeeply.compiler.CompilerActivity;
 import com.example.codedeeply.quiz.QuizActivity;
 import com.example.codedeeply.tutorial.TutorialActivity;
+import com.example.codedeeply.util.AppPreferences;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 public class LanguageDetailActivity extends AppCompatActivity {
@@ -126,6 +127,12 @@ public class LanguageDetailActivity extends AppCompatActivity {
                     "Hard ★★★☆☆",
                     "Operating Systems, Embedded Systems, Compilers, System Software"
                 );
+            case "sql":
+                return new LanguageDetails(
+                    "SQL is the language used to define, query, and update relational databases. Practice runs in a temporary SQLite database on this device.",
+                    "Easy ★☆☆☆☆",
+                    "Data analysis, application backends, reporting, and database administration"
+                );
             default:
                 return new LanguageDetails(
                     "Programming language for various applications and use cases.",
@@ -136,9 +143,7 @@ public class LanguageDetailActivity extends AppCompatActivity {
     }
 
     private void loadUserProgress() {
-        // TODO: Load actual user progress from Firestore
-        // For now, set random progress for demo
-        int progress = new java.util.Random().nextInt(100);
+        int progress = AppPreferences.getInstance(this).getLanguageProgress(languageName);
         progressBar.setProgress(progress);
 
         TextView progressText = findViewById(R.id.tvProgress);

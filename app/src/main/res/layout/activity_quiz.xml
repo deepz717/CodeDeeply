@@ -5,6 +5,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@color/background"
+    android:fitsSystemWindows="true"
     android:padding="16dp">
 
     <!-- Quiz Header -->

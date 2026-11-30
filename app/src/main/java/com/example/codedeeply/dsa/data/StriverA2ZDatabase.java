@@ -13,8 +13,8 @@ import java.util.*;
 public class StriverA2ZDatabase {
 
     private static StriverA2ZDatabase instance;
-    private Map<String, DSAProblem> problems = new HashMap<>();
-    private Map<String, List<DSAProblem>> problemsByTopic = new HashMap<>();
+    private Map<String, DSAProblem> problems = new LinkedHashMap<>();
+    private Map<String, List<DSAProblem>> problemsByTopic = new LinkedHashMap<>();
 
     private StriverA2ZDatabase() {
         initializeDatabase();
@@ -74,6 +74,18 @@ public class StriverA2ZDatabase {
             "nums = [2,7,11,15], target = 9",
             "[0,1]",
             "2 + 7 = 9",
+            true
+        ));
+        problem.addTestCase(new TestCase(
+            "nums = [3,2,4], target = 6",
+            "[1,2]",
+            "2 + 4 = 6",
+            true
+        ));
+        problem.addTestCase(new TestCase(
+            "nums = [3,3], target = 6",
+            "[0,1]",
+            "The two equal values are at different indices.",
             true
         ));
 
@@ -772,7 +784,7 @@ public class StriverA2ZDatabase {
     }
 
     public List<DSAProblem> getProblemsByTopic(String topicId) {
-        return problemsByTopic.getOrDefault(topicId, new ArrayList<>());
+        return new ArrayList<>(problemsByTopic.getOrDefault(topicId, new ArrayList<>()));
     }
 
     public List<DSAProblem> getAllProblems() {

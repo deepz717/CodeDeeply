@@ -6,7 +6,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
-    android:gravity="center">
+    android:gravity="center"
+    android:fitsSystemWindows="true">
 
     <!-- App Logo/Header -->
     <LinearLayout
@@ -19,7 +20,8 @@
         <ImageView
             android:layout_width="80dp"
             android:layout_height="80dp"
-            android:src="@drawable/bg_score_circle"
+            android:src="@drawable/codedeeply_brand_mark"
+            android:scaleType="fitCenter"
             android:contentDescription="App Logo" />
 
         <TextView

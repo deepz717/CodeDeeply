@@ -4,7 +4,8 @@
     android:orientation="vertical"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background">
+    android:background="@color/background"
+    android:fitsSystemWindows="true">
 
     <!-- Language Header -->
     <androidx.cardview.widget.CardView
@@ -105,6 +106,22 @@
                     android:textSize="14sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_primary" />
+
+                <!-- Browser Execution Indicator -->
+                <TextView
+                    android:id="@+id/tvExecutionMode"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:textSize="10sp"
+                    android:background="@color/primary"
+                    android:textColor="@android:color/white"
+                    android:padding="4dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:visibility="gone"
+                    android:layout_marginEnd="8dp"
+                    app:cornerRadius="4dp" />
 
                 <ImageView
                     android:id="@+id/ivFormatCode"
@@ -231,25 +248,39 @@
                     android:focusable="true" />
             </LinearLayout>
 
-            <!-- Output Text -->
-            <ScrollView
+            <!-- Output Container (TextView + WebView) -->
+            <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:padding="16dp"
-                android:background="@color/surface">
+                android:background="@color/surface"
+                android:padding="16dp">
 
-                <TextView
-                    android:id="@+id/tvResult"
+                <!-- Output Text (for normal execution) -->
+                <ScrollView
+                    android:id="@+id/scrollView"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Output will appear here..."
-                    android:textSize="13sp"
-                    android:fontFamily="monospace"
-                    android:lineSpacingExtra="2dp"
-                    android:textColor="@color/text_primary" />
+                    android:layout_height="match_parent"
+                    android:visibility="visible">
 
-            </ScrollView>
+                    <TextView
+                        android:id="@+id/tvResult"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Output will appear here..."
+                        android:textSize="13sp"
+                        android:fontFamily="monospace"
+                        android:lineSpacingExtra="2dp"
+                        android:textColor="@color/text_primary" />
+                </ScrollView>
+
+                <!-- WebView (for browser-side execution) -->
+                <WebView
+                    android:id="@+id/webView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:visibility="gone" />
+            </FrameLayout>
 
             <!-- Output Stats -->
             <LinearLayout

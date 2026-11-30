@@ -1,9 +1,8 @@
 package com.example.codedeeply.auth;
 
-import android.content.Intent;
 import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
-import com.example.codedeeply.home.HomeActivity;
+import com.example.codedeeply.navigation.AppNavigator;
 import com.google.firebase.auth.FirebaseAuth;
 
 public class SplashActivity extends AppCompatActivity {
@@ -13,9 +12,10 @@ public class SplashActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         if (FirebaseAuth.getInstance().getCurrentUser() != null) {
-            startActivity(new Intent(this, HomeActivity.class));
+            AppNavigator.openAuthenticatedHome(this,
+                    FirebaseAuth.getInstance().getCurrentUser().getDisplayName());
         } else {
-            startActivity(new Intent(this, LoginActivity.class));
+            AppNavigator.openLogin(this);
         }
         finish();
     }

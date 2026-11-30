@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     package="com.example.codedeeply">
 
     <!-- Required permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
+    <!-- For opening files with external apps -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
 
     <application
         android:name="com.example.codedeeply.CodeDeeplyApp"
@@ -15,7 +20,9 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.CodeDeeply"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="true"
+        android:requestLegacyExternalStorage="true"
+        tools:targetApi="29">
 
         <!-- Splash Activity (Launcher) -->
         <activity
@@ -47,6 +54,7 @@
             android:exported="false"
             android:theme="@style/Theme.CodeDeeply"
             android:launchMode="singleTop" />
+
         <!-- DSA Home Activity -->
         <activity
             android:name=".dsa.DSAHomeActivity"
@@ -55,13 +63,10 @@
             android:theme="@style/Theme.CodeDeeply"
             android:parentActivityName=".home.HomeActivity"
             android:windowSoftInputMode="adjustResize">
-            <!-- Meta-data for back navigation -->
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
                 android:value=".home.HomeActivity" />
         </activity>
-
-
 
         <activity
             android:name=".compiler.CompilerActivity"
@@ -107,6 +112,7 @@
             android:name=".dsa.DSASettingsActivity"
             android:exported="false"
             android:theme="@style/Theme.CodeDeeply" />
+
         <!-- Language Detail Activity -->
         <activity
             android:name=".home.LanguageDetailActivity"
@@ -119,20 +125,76 @@
             android:exported="false"
             android:theme="@style/Theme.CodeDeeply" />
 
-        <activity android:name=".dsa.DSASpecificCompilerActivity"/>
-
-
+        <activity
+            android:name=".dsa.DSASpecificCompilerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply" />
 
         <activity
             android:name=".quiz.QuizResultActivity"
             android:exported="false"
             android:theme="@style/Theme.CodeDeeply" />
 
-        <!-- Services (if any) -->
+        <!-- ============================== -->
+        <!-- Web Builder Activities        -->
+        <!-- ============================== -->
 
-        <!-- Receivers (if any) -->
+        <!-- Workspace Setup Activity -->
+        <activity
+            android:name=".webbuilder.WorkspaceSetupActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply"
+            android:launchMode="singleTop" />
 
-        <!-- Providers (if any) -->
+        <!-- Web Builder Main Activity -->
+        <activity
+            android:name=".webbuilder.WebBuilderActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply"
+            android:parentActivityName=".home.HomeActivity"
+            android:launchMode="singleTop">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".home.HomeActivity" />
+        </activity>
+
+        <!-- Project Manager Activity -->
+        <activity
+            android:name=".webbuilder.ProjectManagerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply"
+            android:parentActivityName=".webbuilder.WebBuilderActivity">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".webbuilder.WebBuilderActivity" />
+        </activity>
+
+        <!-- File Editor Activity -->
+        <activity
+            android:name=".webbuilder.FileEditorActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply"
+            android:parentActivityName=".webbuilder.ProjectManagerActivity"
+            android:windowSoftInputMode="adjustResize|stateVisible">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".webbuilder.ProjectManagerActivity" />
+        </activity>
+
+        <!-- Preview Activity -->
+        <activity
+            android:name=".webbuilder.PreviewActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CodeDeeply"
+            android:parentActivityName=".webbuilder.ProjectManagerActivity">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".webbuilder.ProjectManagerActivity" />
+        </activity>
+
+        <!-- ============================== -->
+        <!-- End of Web Builder Activities  -->
+        <!-- ============================== -->
 
     </application>
 

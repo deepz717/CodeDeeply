@@ -5,7 +5,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/background">
+    android:background="@color/background"
+    android:fitsSystemWindows="true">
 
     <!-- App Bar -->
     <com.google.android.material.appbar.AppBarLayout
@@ -38,9 +39,10 @@
                     android:gravity="center_vertical">
 
                     <ImageView
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:src="@drawable/bg_score_circle"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:src="@drawable/codedeeply_brand_mark"
+                        android:scaleType="fitCenter"
                         android:contentDescription="App Logo"
                         android:layout_marginEnd="12dp" />
 
@@ -63,34 +65,36 @@
                             android:layout_height="wrap_content"
                             android:text="Welcome, User!"
                             android:textSize="12sp"
-                            android:textColor="@color/white_transparent_20" />
+                            android:textColor="@color/white" />
                     </LinearLayout>
                 </LinearLayout>
 
                 <!-- Search Icon -->
                 <ImageView
                     android:id="@+id/ivSearch"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:src="@drawable/ic_search"
                     android:contentDescription="Search"
                     android:padding="4dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:focusable="true"
+                    app:tint="@color/white"
                     android:layout_marginEnd="8dp" />
 
-                <!-- Notification Icon -->
+                <!-- Profile and account actions -->
                 <ImageView
-                    android:id="@+id/ivNotification"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:src="@drawable/ic_notifications"
-                    android:contentDescription="Notifications"
+                    android:id="@+id/ivProfile"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:src="@drawable/ic_person"
+                    android:contentDescription="Profile and sign out"
                     android:padding="4dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
-                    android:focusable="true" />
+                    android:focusable="true"
+                    app:tint="@color/white" />
             </LinearLayout>
 
         </androidx.appcompat.widget.Toolbar>
@@ -128,160 +132,69 @@
             android:contentDescription="Close Search"
             android:padding="8dp"
             android:layout_marginStart="8dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:background="@null"
             android:clickable="true"
             android:focusable="true" />
 
     </LinearLayout>
 
     <!-- Stats Cards -->
-    <HorizontalScrollView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:orientation="vertical"
         android:paddingHorizontal="@dimen/spacing_medium"
-        android:paddingTop="@dimen/spacing_medium"
-        android:paddingBottom="@dimen/spacing_small"
-        android:scrollbars="none">
+        android:paddingTop="@dimen/spacing_small"
+        android:paddingBottom="@dimen/spacing_small">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="What would you like to learn?"
+            android:textColor="@color/text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Choose a language to start learning and practicing."
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:layout_marginTop="14dp">
 
-            <!-- Progress Card -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="140dp"
-                android:layout_height="100dp"
-                android:layout_marginEnd="@dimen/spacing_small"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/surface">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnStartLearning"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:text="Start coding"
+                android:textAllCaps="false"
+                app:cornerRadius="14dp"
+                app:icon="@drawable/ic_play"
+                app:iconGravity="textStart" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="@dimen/spacing_medium">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Learning Progress"
-                        android:textSize="12sp"
-                        android:textColor="@color/text_secondary"
-                        android:layout_marginBottom="4dp" />
-
-                    <TextView
-                        android:id="@+id/tvProgressPercent"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="65%"
-                        android:textSize="24sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/primary" />
-
-                    <ProgressBar
-                        android:id="@+id/progressBarOverall"
-                        style="?android:attr/progressBarStyleHorizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="4dp"
-                        android:layout_marginTop="8dp"
-                        android:progressTint="@color/primary"
-                        android:progressBackgroundTint="@color/surface_variant" />
-
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
-            <!-- Quizzes Card -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="140dp"
-                android:layout_height="100dp"
-                android:layout_marginEnd="@dimen/spacing_small"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/surface">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="@dimen/spacing_medium">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Quizzes Completed"
-                        android:textSize="12sp"
-                        android:textColor="@color/text_secondary"
-                        android:layout_marginBottom="4dp" />
-
-                    <TextView
-                        android:id="@+id/tvQuizCount"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="8"
-                        android:textSize="24sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/success" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Avg Score: 85%"
-                        android:textSize="10sp"
-                        android:textColor="@color/text_secondary"
-                        android:layout_marginTop="4dp" />
-
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
-            <!-- Code Executions Card -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="140dp"
-                android:layout_height="100dp"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/surface">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="@dimen/spacing_medium">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Code Executions"
-                        android:textSize="12sp"
-                        android:textColor="@color/text_secondary"
-                        android:layout_marginBottom="4dp" />
-
-                    <TextView
-                        android:id="@+id/tvExecutionCount"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="42"
-                        android:textSize="24sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/info" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Today: 3"
-                        android:textSize="10sp"
-                        android:textColor="@color/text_secondary"
-                        android:layout_marginTop="4dp" />
-
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnExploreDsa"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:text="Explore DSA"
+                android:textAllCaps="false"
+                android:textColor="@color/primary"
+                app:cornerRadius="14dp"
+                app:strokeColor="@color/divider" />
         </LinearLayout>
-    </HorizontalScrollView>
+    </LinearLayout>
 
     <!-- Languages Section Header -->
     <LinearLayout
@@ -297,7 +210,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Programming Languages"
+            android:text="Learn a language"
             android:textSize="18sp"
             android:textStyle="bold"
             android:textColor="@color/text_primary" />
@@ -306,13 +219,13 @@
             android:id="@+id/tvViewAll"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="View All"
+            android:text="8 languages"
             android:textSize="12sp"
             android:textColor="@color/primary"
             android:padding="8dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:focusable="true" />
+            android:clickable="false"
+            android:focusable="false" />
 
     </LinearLayout>
 
@@ -330,7 +243,8 @@
             android:layout_height="match_parent"
             android:padding="@dimen/spacing_small"
             android:clipToPadding="false"
-            android:scrollbars="vertical" />
+            android:scrollbars="vertical"
+            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
 
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
@@ -338,12 +252,14 @@
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNavigation"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/surface"
+        android:layout_height="@dimen/bottom_nav_height"
+        android:background="@drawable/bottom_nav_background"
         app:menu="@menu/bottom_navigation"
         app:itemIconTint="@color/bottom_nav_icon"
         app:itemTextColor="@color/bottom_nav_text"
         app:labelVisibilityMode="labeled"
+        app:itemHorizontalTranslationEnabled="false"
+        app:itemRippleColor="@color/primary_light"
         app:elevation="8dp" />
 
 </LinearLayout>

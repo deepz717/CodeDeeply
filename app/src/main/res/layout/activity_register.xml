@@ -4,7 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
-    android:fillViewport="true">
+    android:fillViewport="true"
+    android:fitsSystemWindows="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -41,9 +42,12 @@
                 android:textColor="@color/text_primary"
                 android:gravity="center" />
 
-            <View
-                android:layout_width="40dp"
-                android:layout_height="40dp" />
+            <ImageView
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:src="@drawable/codedeeply_brand_mark"
+                android:scaleType="fitCenter"
+                android:contentDescription="CodeDeeply logo" />
         </LinearLayout>
 
         <!-- Progress Indicator -->
@@ -151,7 +155,7 @@
                         android:id="@+id/tvPasswordStrength"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Weak"
+                        android:text="Not set"
                         android:textSize="12sp"
                         android:textColor="@color/error"
                         android:textStyle="bold" />
@@ -164,7 +168,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginBottom="24dp">
+                    android:layout_marginBottom="12dp">
 
                     <CheckBox
                         android:id="@+id/cbTerms"
@@ -173,10 +177,11 @@
                         android:buttonTint="@color/primary" />
 
                     <TextView
+                        android:id="@+id/tvTermsLabel"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="I agree to Terms &amp; Conditions"
+                        android:text="I agree to the Terms &amp; Conditions"
                         android:textSize="14sp"
                         android:textColor="@color/text_primary"
                         android:paddingStart="8dp"
@@ -184,6 +189,17 @@
                         android:focusable="true" />
 
                 </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvTermsError"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="48dp"
+                    android:layout_marginBottom="12dp"
+                    android:text="Please accept the Terms &amp; Conditions to continue."
+                    android:textColor="@color/error_text"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
 
                 <!-- Register Button -->
                 <com.google.android.material.button.MaterialButton

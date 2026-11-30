@@ -11,9 +11,11 @@ import androidx.annotation.NonNull;
 import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.codedeeply.R;
+import com.example.codedeeply.dsa.execution.DsaProgressStore;
 import com.example.codedeeply.dsa.models.DSAProblem;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
+import java.util.ArrayList;
 import java.util.List;
 
 public class DSAProblemAdapter extends RecyclerView.Adapter<DSAProblemAdapter.ProblemViewHolder> {
@@ -92,8 +94,18 @@ public class DSAProblemAdapter extends RecyclerView.Adapter<DSAProblemAdapter.Pr
     }
 
     public void updateList(List<DSAProblem> newList) {
+        // Screens pass this adapter's backing list after repopulating it. Copy first to
+        // avoid clearing the source when newList and problems reference the same object.
+        List<DSAProblem> updatedProblems = new ArrayList<>(newList);
         problems.clear();
-        problems.addAll(newList);
+        problems.addAll(updatedProblems);
+        notifyDataSetChanged();
+    }
+
+    public void setBookmarkState(String problemId, boolean bookmarked) {
+        if (progressPrefs != null) {
+            progressPrefs.edit().putBoolean(problemId + "_bookmarked", bookmarked).apply();
+        }
         notifyDataSetChanged();
     }
 
@@ -209,8 +221,8 @@ public class DSAProblemAdapter extends RecyclerView.Adapter<DSAProblemAdapter.Pr
             }
 
             // Success rate (load from shared preferences)
-            int totalAttempts = progressPrefs.getInt(problem.getId() + "_attempts", 0);
-            int successfulAttempts = progressPrefs.getInt(problem.getId() + "_successful", 0);
+            int totalAttempts = DsaProgressStore.getAttempts(context, problem.getId());
+            int successfulAttempts = DsaProgressStore.getSuccessfulAttempts(context, problem.getId());
             String successRate = calculateSuccessRate(totalAttempts, successfulAttempts);
             tvSuccessRate.setText("Success: " + successRate);
 
@@ -231,7 +243,8 @@ public class DSAProblemAdapter extends RecyclerView.Adapter<DSAProblemAdapter.Pr
             ivPremium.setVisibility(View.GONE);
 
             // Solved indicator (load from shared preferences)
-            boolean isSolved = progressPrefs.getBoolean(problem.getId() + "_solved", false);
+            boolean isSolved = DsaProgressStore.isSolved(context, problem.getId())
+                    || progressPrefs.getBoolean(problem.getId() + "_solved", false);
             ivSolved.setVisibility(isSolved ? View.VISIBLE : View.GONE);
 
             // If solved, show checkmark with green color

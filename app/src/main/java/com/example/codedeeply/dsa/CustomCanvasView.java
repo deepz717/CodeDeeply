@@ -59,6 +59,11 @@ public class CustomCanvasView extends View {
     }
 
     private void init() {
+        padding = dp(12);
+        textSize = dp(14);
+        nodeRadius = dp(24);
+        nodeSpacing = dp(20);
+
         // Element paint (default blue)
         elementPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         elementPaint.setColor(Color.parseColor("#2196F3"));
@@ -77,22 +82,26 @@ public class CustomCanvasView extends View {
         // Pointer paint (for linked list)
         pointerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         pointerPaint.setColor(Color.BLACK);
-        pointerPaint.setStrokeWidth(4);
+        pointerPaint.setStrokeWidth(dp(2));
 
         // Line paint (for connections)
         linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         linePaint.setColor(Color.GRAY);
-        linePaint.setStrokeWidth(3);
+        linePaint.setStrokeWidth(dp(2));
 
         // Label paint
         labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         labelPaint.setColor(Color.BLACK);
-        labelPaint.setTextSize(16);
+        labelPaint.setTextSize(dp(12));
         labelPaint.setTextAlign(Paint.Align.CENTER);
     }
 
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
     public void setArrayData(int[] data) {
-        this.arrayData = data;
+        this.arrayData = data == null ? new int[0] : data.clone();
         calculateDimensions();
         invalidate();
     }
@@ -130,24 +139,52 @@ public class CustomCanvasView extends View {
     private void calculateDimensions() {
         int width = getWidth();
         if (width == 0) return;
+        if (arrayData == null || arrayData.length == 0) {
+            elementWidth = 0;
+            elementHeight = 0;
+            nodePositions.clear();
+            return;
+        }
 
         switch (dataType) {
             case "Array":
-                elementWidth = Math.min(80, (width - padding * 2) / arrayData.length - padding);
-                elementHeight = elementWidth * 2;
+                int arrayGap = dp(8);
+                elementWidth = Math.max(1, Math.min(dp(80),
+                        (width - padding * 2 - arrayGap * Math.max(0, arrayData.length - 1))
+                                / arrayData.length));
+                elementHeight = Math.max(dp(40), Math.min(dp(76), elementWidth * 2));
                 break;
             case "Linked List":
+                nodeRadius = Math.max(dp(14), Math.min(dp(40),
+                        Math.round((width - padding * 2) / Math.max(1f, arrayData.length * 2.5f))));
+                calculateNodePositions();
+                break;
             case "Binary Tree":
+                int levels = getTreeHeight();
+                int widestLevel = (int) Math.pow(2, Math.max(0, levels - 1));
+                nodeRadius = Math.max(dp(12), Math.min(dp(36),
+                        Math.round((width - padding * 2) / Math.max(1f, widestLevel * 2.5f))));
+                calculateNodePositions();
+                break;
             case "Graph":
+                nodeRadius = dp(20);
                 calculateNodePositions();
                 break;
             case "Stack":
-                elementWidth = 80;
-                elementHeight = 50;
+                elementWidth = dp(80);
+                int stackGap = dp(5);
+                int availableStackHeight = getHeight() - padding * 2 - dp(47)
+                        - Math.max(0, arrayData.length - 1) * stackGap;
+                elementHeight = Math.max(dp(30), Math.min(dp(50),
+                        availableStackHeight / Math.max(1, arrayData.length)));
                 break;
             case "Queue":
-                elementWidth = 80;
-                elementHeight = 60;
+                int queueGap = dp(12);
+                int availableQueueWidth = width - padding * 2
+                        - queueGap * Math.max(0, arrayData.length - 1);
+                elementWidth = Math.max(dp(28), Math.min(dp(80),
+                        availableQueueWidth / arrayData.length));
+                elementHeight = dp(56);
                 break;
         }
     }
@@ -160,7 +197,10 @@ public class CustomCanvasView extends View {
         switch (dataType) {
             case "Linked List":
                 for (int i = 0; i < arrayData.length; i++) {
-                    int x = padding + i * (nodeRadius * 2 + nodeSpacing);
+                    int usableWidth = Math.max(0, getWidth() - 2 * nodeRadius);
+                    int x = arrayData.length == 1
+                            ? centerX
+                            : nodeRadius + Math.round((float) usableWidth * i / (arrayData.length - 1));
                     int y = centerY;
                     nodePositions.put(i, new Point(x, y));
                 }
@@ -170,7 +210,9 @@ public class CustomCanvasView extends View {
                 // Calculate positions for binary tree
                 if (arrayData.length > 0) {
                     int treeHeight = getTreeHeight();
-                    int levelHeight = (getHeight() - padding * 2) / (treeHeight + 1);
+                    int treeTop = padding + nodeRadius + (int) labelPaint.getTextSize() + dp(5);
+                    int levelHeight = treeHeight <= 1 ? 0
+                            : Math.max(1, (getHeight() - treeTop - padding - nodeRadius) / (treeHeight - 1));
 
                     for (int i = 0; i < arrayData.length; i++) {
                         int level = getTreeLevel(i);
@@ -179,21 +221,24 @@ public class CustomCanvasView extends View {
 
                         float ratio = (float)(indexInLevel + 0.5) / nodesInLevel;
                         int x = padding + (int)((getWidth() - 2 * padding) * ratio);
-                        int y = padding + level * levelHeight;
+                        int y = treeTop + level * levelHeight;
                         nodePositions.put(i, new Point(x, y));
                     }
                 }
                 break;
 
             case "Graph":
-                // Circular layout for graph
-                double angleStep = 2 * Math.PI / Math.max(1, arrayData.length);
-                int radius = Math.min(getWidth(), getHeight()) / 3;
-
+                // Keep the ordered demo graph flowing left-to-right. Alternating
+                // vertices across two rows avoids the edge pile-up of a circle.
+                int columns = Math.max(1, (arrayData.length + 1) / 2);
+                int left = padding + nodeRadius;
+                int right = getWidth() - padding - nodeRadius;
+                int rowOffset = Math.min(getHeight() / 4, dp(70));
                 for (int i = 0; i < arrayData.length; i++) {
-                    double angle = i * angleStep;
-                    int x = centerX + (int) (radius * Math.cos(angle));
-                    int y = centerY + (int) (radius * Math.sin(angle));
+                    int column = i / 2;
+                    int x = columns == 1 ? centerX
+                            : left + Math.round((float) (right - left) * column / (columns - 1));
+                    int y = centerY + (i % 2 == 0 ? -rowOffset : rowOffset);
                     nodePositions.put(i, new Point(x, y));
                 }
                 break;
@@ -223,6 +268,12 @@ public class CustomCanvasView extends View {
         // Clear canvas
         canvas.drawColor(Color.TRANSPARENT);
 
+        if (arrayData == null || arrayData.length == 0) {
+            textPaint.setColor(Color.GRAY);
+            canvas.drawText("No data to display", getWidth() / 2f, getHeight() / 2f, textPaint);
+            return;
+        }
+
         // Draw based on data type
         switch (dataType) {
             case "Array":
@@ -247,11 +298,15 @@ public class CustomCanvasView extends View {
     }
 
     private void drawArray(Canvas canvas) {
-        int startX = padding;
+        int gap = dp(8);
+        int totalWidth = arrayData.length * elementWidth + Math.max(0, arrayData.length - 1) * gap;
+        int startX = Math.max(padding, (getWidth() - totalWidth) / 2);
         int startY = getHeight() / 2 - elementHeight / 2;
+        float originalTextSize = textPaint.getTextSize();
+        textPaint.setTextSize(Math.min(textSize, Math.max(dp(12), elementWidth * 0.52f)));
 
         for (int i = 0; i < arrayData.length; i++) {
-            int x = startX + i * (elementWidth + padding);
+            int x = startX + i * (elementWidth + gap);
             int y = startY;
 
             // Determine color
@@ -276,23 +331,24 @@ public class CustomCanvasView extends View {
                 labelPaint.setColor(Color.BLACK);
                 canvas.drawText(elementLabels.get(i),
                     x + elementWidth / 2,
-                    y - 10,
+                    y - dp(10),
                     labelPaint);
             }
 
             // Draw index
             labelPaint.setColor(Color.BLACK);
-            canvas.drawText("Index " + i,
+            canvas.drawText(String.valueOf(i),
                 x + elementWidth / 2,
-                y + elementHeight + textSize + 5,
+                y + elementHeight + textSize + dp(5),
                 labelPaint);
 
             // Draw border
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(2);
+            paint.setStrokeWidth(dp(1.5f));
             paint.setColor(Color.BLACK);
             canvas.drawRoundRect(rect, 10, 10, paint);
         }
+        textPaint.setTextSize(originalTextSize);
     }
 
     private void drawLinkedList(Canvas canvas) {
@@ -303,16 +359,18 @@ public class CustomCanvasView extends View {
                 Point to = nodePositions.get(connection[1]);
 
                 if (from != null && to != null) {
-                    // Draw line
-                    canvas.drawLine(
-                        from.x + nodeRadius, from.y,
-                        to.x - nodeRadius, to.y,
-                        linePaint);
-
-                    // Draw arrow
-                    drawArrow(canvas,
-                        from.x + nodeRadius, from.y,
-                        to.x - nodeRadius, to.y);
+                    float dx = to.x - from.x;
+                    float dy = to.y - from.y;
+                    float length = (float) Math.sqrt(dx * dx + dy * dy);
+                    if (length <= nodeRadius * 2) continue;
+                    float ux = dx / length;
+                    float uy = dy / length;
+                    float startX = from.x + ux * nodeRadius;
+                    float startY = from.y + uy * nodeRadius;
+                    float endX = to.x - ux * nodeRadius;
+                    float endY = to.y - uy * nodeRadius;
+                    canvas.drawLine(startX, startY, endX, endY, linePaint);
+                    drawArrow(canvas, startX, startY, endX, endY);
                 }
             }
         }
@@ -338,12 +396,12 @@ public class CustomCanvasView extends View {
             if (nodeLabels.containsKey(i)) {
                 labelPaint.setColor(Color.BLACK);
                 canvas.drawText(nodeLabels.get(i),
-                    pos.x, pos.y - nodeRadius - 10, labelPaint);
+                    pos.x, pos.y - nodeRadius - dp(10), labelPaint);
             }
 
             // Draw border
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(2);
+            paint.setStrokeWidth(dp(1.5f));
             paint.setColor(Color.BLACK);
             canvas.drawCircle(pos.x, pos.y, nodeRadius, paint);
         }
@@ -390,12 +448,12 @@ public class CustomCanvasView extends View {
             if (nodeLabels.containsKey(i)) {
                 labelPaint.setColor(Color.BLACK);
                 canvas.drawText(nodeLabels.get(i),
-                    pos.x, pos.y - nodeRadius - 10, labelPaint);
+                    pos.x, pos.y - nodeRadius - dp(10), labelPaint);
             }
 
             // Draw border
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(2);
+            paint.setStrokeWidth(dp(1.5f));
             paint.setColor(Color.BLACK);
             canvas.drawCircle(pos.x, pos.y, nodeRadius, paint);
         }
@@ -409,14 +467,24 @@ public class CustomCanvasView extends View {
                 Point p2 = nodePositions.get(connection[1]);
 
                 if (p1 != null && p2 != null) {
-                    canvas.drawLine(p1.x, p1.y, p2.x, p2.y, linePaint);
+                    float dx = p2.x - p1.x;
+                    float dy = p2.y - p1.y;
+                    float length = (float) Math.sqrt(dx * dx + dy * dy);
+                    if (length <= nodeRadius * 2) continue;
+                    float ux = dx / length;
+                    float uy = dy / length;
+                    float startX = p1.x + ux * nodeRadius;
+                    float startY = p1.y + uy * nodeRadius;
+                    float endX = p2.x - ux * nodeRadius;
+                    float endY = p2.y - uy * nodeRadius;
+                    canvas.drawLine(startX, startY, endX, endY, linePaint);
+                    drawArrow(canvas, startX, startY, endX, endY);
                     // Draw weight if connection has weight
                     if (connection.length >= 3) {
                         int midX = (p1.x + p2.x) / 2;
                         int midY = (p1.y + p2.y) / 2;
                         labelPaint.setColor(Color.RED);
-                        canvas.drawText(String.valueOf(connection[2]),
-                            midX, midY - 10, labelPaint);
+                    canvas.drawText(String.valueOf(connection[2]), midX, midY - dp(10), labelPaint);
                     }
                 }
             }
@@ -437,15 +505,20 @@ public class CustomCanvasView extends View {
 
             // Draw value
             textPaint.setColor(Color.WHITE);
-            canvas.drawText(String.valueOf(arrayData[i]), pos.x, pos.y + textSize / 3, textPaint);
+            canvas.drawText("V" + i, pos.x, pos.y + textSize / 3, textPaint);
 
-            // Draw vertex label
-            labelPaint.setColor(Color.BLACK);
-            canvas.drawText("V" + i, pos.x, pos.y - nodeRadius - 10, labelPaint);
+            // Distances and in-degrees remain visible beneath each vertex.
+            if (nodeLabels.containsKey(i)) {
+                float originalLabelSize = labelPaint.getTextSize();
+                labelPaint.setTextSize(dp(10));
+                labelPaint.setColor(Color.BLACK);
+                canvas.drawText(nodeLabels.get(i), pos.x, pos.y + nodeRadius + dp(16), labelPaint);
+                labelPaint.setTextSize(originalLabelSize);
+            }
 
             // Draw border
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(2);
+            paint.setStrokeWidth(dp(1.5f));
             paint.setColor(Color.BLACK);
             canvas.drawCircle(pos.x, pos.y, nodeRadius, paint);
         }
@@ -453,10 +526,13 @@ public class CustomCanvasView extends View {
 
     private void drawStack(Canvas canvas) {
         int centerX = getWidth() / 2;
-        int startY = getHeight() - padding - elementHeight;
+        int gap = dp(5);
+        int step = elementHeight + gap;
+        int topY = getStackTopY();
+        int bottomY = topY + Math.max(0, arrayData.length - 1) * step;
 
-        for (int i = arrayData.length - 1; i >= 0; i--) {
-            int y = startY - (arrayData.length - 1 - i) * (elementHeight + 5);
+        for (int i = 0; i < arrayData.length; i++) {
+            int y = bottomY - i * step;
 
             // Determine color
             int color = highlights.containsKey(i) ? highlights.get(i) : elementPaint.getColor();
@@ -481,33 +557,36 @@ public class CustomCanvasView extends View {
                 labelPaint.setColor(Color.BLACK);
                 canvas.drawText(elementLabels.get(i),
                     centerX,
-                    y - 10,
+                    y - dp(10),
                     labelPaint);
             }
 
             // Draw border
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(2);
+            paint.setStrokeWidth(dp(1.5f));
             paint.setColor(Color.BLACK);
             canvas.drawRoundRect(rect, 10, 10, paint);
 
             // Draw stack indicator
             if (i == arrayData.length - 1) {
                 labelPaint.setColor(Color.RED);
-                canvas.drawText("TOP", centerX, y - 20, labelPaint);
+                canvas.drawText("TOP", centerX, y - dp(20), labelPaint);
             }
         }
 
         // Draw stack base
-        canvas.drawRect(centerX - elementWidth / 2 - 10, startY + elementHeight + 5,
-            centerX + elementWidth / 2 + 10, startY + elementHeight + 15, elementPaint);
+        canvas.drawRect(centerX - elementWidth / 2 - dp(10), bottomY + elementHeight + dp(5),
+            centerX + elementWidth / 2 + dp(10), bottomY + elementHeight + dp(15), elementPaint);
     }
 
     private void drawQueue(Canvas canvas) {
         int startY = getHeight() / 2 - elementHeight / 2;
-        int elementSpacing = elementWidth + 20;
-        int totalWidth = arrayData.length * elementSpacing;
+        int gap = dp(12);
+        int elementSpacing = elementWidth + gap;
+        int totalWidth = arrayData.length * elementWidth + Math.max(0, arrayData.length - 1) * gap;
         int startX = (getWidth() - totalWidth) / 2;
+        float originalTextSize = textPaint.getTextSize();
+        textPaint.setTextSize(Math.min(textSize, Math.max(dp(12), elementWidth * 0.48f)));
 
         for (int i = 0; i < arrayData.length; i++) {
             int x = startX + i * elementSpacing;
@@ -534,24 +613,24 @@ public class CustomCanvasView extends View {
                 labelPaint.setColor(Color.BLACK);
                 canvas.drawText(elementLabels.get(i),
                     x + elementWidth / 2,
-                    startY - 10,
+                    startY - dp(10),
                     labelPaint);
             }
 
             // Draw border
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(2);
+            paint.setStrokeWidth(dp(1.5f));
             paint.setColor(Color.BLACK);
             canvas.drawRoundRect(rect, 10, 10, paint);
 
             // Draw queue indicators
             if (i == 0) {
                 labelPaint.setColor(Color.RED);
-                canvas.drawText("FRONT", x + elementWidth / 2, startY - 30, labelPaint);
+                canvas.drawText("FRONT", x + elementWidth / 2, startY - dp(30), labelPaint);
             }
             if (i == arrayData.length - 1) {
                 labelPaint.setColor(Color.BLUE);
-                canvas.drawText("REAR", x + elementWidth / 2, startY - 30, labelPaint);
+                canvas.drawText("REAR", x + elementWidth / 2, startY - dp(30), labelPaint);
             }
         }
 
@@ -564,11 +643,21 @@ public class CustomCanvasView extends View {
             canvas.drawLine(x1, y, x2, y, pointerPaint);
             drawArrow(canvas, x1, y, x2, y);
         }
+        textPaint.setTextSize(originalTextSize);
+    }
+
+    private int getStackTopY() {
+        int gap = dp(5);
+        int cellsHeight = arrayData.length * elementHeight
+                + Math.max(0, arrayData.length - 1) * gap;
+        int totalHeight = dp(32) + cellsHeight + dp(15);
+        int layoutTop = Math.max(padding, (getHeight() - totalHeight) / 2);
+        return layoutTop + dp(32);
     }
 
     private void drawArrow(Canvas canvas, float x1, float y1, float x2, float y2) {
         float angle = (float) Math.atan2(y2 - y1, x2 - x1);
-        float arrowLength = 15;
+        float arrowLength = dp(10);
 
         // Calculate arrow points
         float x3 = x2 - arrowLength * (float) Math.cos(angle - Math.PI / 6);
@@ -598,6 +687,7 @@ public class CustomCanvasView extends View {
     }
 
     private int getClickedElement(float touchX, float touchY) {
+        if (arrayData == null || arrayData.length == 0) return -1;
         switch (dataType) {
             case "Array":
             case "Stack":
@@ -614,11 +704,13 @@ public class CustomCanvasView extends View {
 
     private int getClickedArrayElement(float touchX, float touchY) {
         if (dataType.equals("Array")) {
-            int startX = padding;
+            int gap = dp(8);
+            int totalWidth = arrayData.length * elementWidth + Math.max(0, arrayData.length - 1) * gap;
+            int startX = Math.max(padding, (getWidth() - totalWidth) / 2);
             int startY = getHeight() / 2 - elementHeight / 2;
 
             for (int i = 0; i < arrayData.length; i++) {
-                int x = startX + i * (elementWidth + padding);
+                int x = startX + i * (elementWidth + gap);
                 int y = startY;
 
                 if (touchX >= x && touchX <= x + elementWidth &&
@@ -628,10 +720,13 @@ public class CustomCanvasView extends View {
             }
         } else if (dataType.equals("Stack")) {
             int centerX = getWidth() / 2;
-            int startY = getHeight() - padding - elementHeight;
+            int gap = dp(5);
+            int step = elementHeight + gap;
+            int topY = getStackTopY();
+            int bottomY = topY + Math.max(0, arrayData.length - 1) * step;
 
-            for (int i = arrayData.length - 1; i >= 0; i--) {
-                int y = startY - (arrayData.length - 1 - i) * (elementHeight + 5);
+            for (int i = 0; i < arrayData.length; i++) {
+                int y = bottomY - i * step;
                 RectF rect = new RectF(centerX - elementWidth / 2, y,
                     centerX + elementWidth / 2, y + elementHeight);
 
@@ -641,8 +736,9 @@ public class CustomCanvasView extends View {
             }
         } else if (dataType.equals("Queue")) {
             int startY = getHeight() / 2 - elementHeight / 2;
-            int elementSpacing = elementWidth + 20;
-            int totalWidth = arrayData.length * elementSpacing;
+            int gap = dp(12);
+            int elementSpacing = elementWidth + gap;
+            int totalWidth = arrayData.length * elementWidth + Math.max(0, arrayData.length - 1) * gap;
             int startX = (getWidth() - totalWidth) / 2;
 
             for (int i = 0; i < arrayData.length; i++) {

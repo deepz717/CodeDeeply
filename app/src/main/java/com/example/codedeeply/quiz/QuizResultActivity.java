@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.codedeeply.R;
 import com.example.codedeeply.compiler.CompilerActivity;
 import com.example.codedeeply.home.HomeActivity;
+import com.example.codedeeply.util.AppPreferences;
 
 public class QuizResultActivity extends AppCompatActivity {
 
@@ -54,6 +55,8 @@ public class QuizResultActivity extends AppCompatActivity {
 
     private void displayResults() {
         if (total == 0) total = 1; // Avoid division by zero
+
+        AppPreferences.getInstance(this).setQuizCompleted(language, true);
 
         double percentage = (score * 100.0) / total;
 

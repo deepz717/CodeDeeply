@@ -5,8 +5,8 @@
     <color name="secondary_text">#757575</color>
     <color name="white_transparent_20">#33FFFFFF</color>
     <!-- Language Card Colors -->
-    <color name="background_dark">#0F172A</color>
-    <color name="surface_dark">#1E293B</color>
+    <color name="background_dark">#F6F7FB</color>
+    <color name="surface_dark">#FFFFFF</color>
     <!-- Arrays -->
     <color name="gradient_array_start">#4CAF50</color>
     <color name="gradient_array_end">#81C784</color>
@@ -17,7 +17,7 @@
     <!-- Linked List -->
     <color name="gradient_linked_list_start">#2196F3</color>
     <color name="gradient_linked_list_end">#64B5F6</color>
-
+    <color name="browser_mode">#4CAF50</color>
     <!-- Trees -->
     <color name="gradient_tree_start">#388E3C</color>
     <color name="gradient_tree_end">#66BB6A</color>
@@ -36,12 +36,34 @@
     <!-- Dynamic Programming -->
     <color name="gradient_dp_start">#FF9800</color>
     <color name="gradient_dp_end">#FFB74D</color>
+    <!-- New Beautiful Colors -->
+    <color name="gradient_background_start">#F6F7FB</color>
+    <color name="gradient_background_end">#EEF0F7</color>
+    <color name="card_background">#FFFFFF</color>
+    <color name="search_background">#FFFFFF</color>
+    <color name="button_light">#E9E9FF</color>
+    <color name="chip_background_light">#E9E9FF</color>
+
+    <color name="example_background">#F6F7FB</color>
+    <color name="constraint_background">#EEF0F7</color>
+    <color name="code_background">#1A1A2E</color>
+    <color name="button_light_success">#E8F5E9</color>
+    <color name="surface_variant_light">#F0F2FF</color>
+    <color name="button_light_error">#FFE5E5</color>
+    <color name="progress_track">#e0e7ff</color>
+    <color name="progress_indicator">#667eea</color>
+    <color name="divider_light">#e0e7ff</color>
+
+    <color name="primary_gradient">#5B5CE2</color>
+    <color name="bottom_nav_background">#FFFFFF</color>
+    <color name="brand_launcher_background">#151035</color>
+    <color name="hint_background_color">#FFF8E1</color>
 
     <!-- Default -->
     <color name="gradient_default_start">#607D8B</color>
     <color name="gradient_default_end">#90A4AE</color>
 
-    <color name="surface_variant_dark">#334155</color>
+    <color name="surface_variant_dark">#EEF0F7</color>
     <!-- Status Colors -->
     <color name="green">#4CAF50</color>
     <color name="red">#F44336</color>
@@ -80,24 +102,24 @@
     <!-- Bottom Navigation Colors -->
     <color name="bottom_nav_icon">@color/selector_bottom_nav_icon</color>
     <color name="bottom_nav_text">@color/selector_bottom_nav_text</color>
-        <color name="primary">#6200EE</color>
-        <color name="primary_dark">#3700B3</color>
-        <color name="primary_light">#BB86FC</color>
+        <color name="primary">#5B5CE2</color>
+        <color name="primary_dark">#4546C5</color>
+        <color name="primary_light">#E9E9FF</color>
 
         <!-- Secondary Colors -->
-        <color name="secondary">#03DAC6</color>
-        <color name="secondary_dark">#018786</color>
-        <color name="secondary_light">#66FFF9</color>
+        <color name="secondary">#16A990</color>
+        <color name="secondary_dark">#087D68</color>
+        <color name="secondary_light">#DDF6EF</color>
 
         <!-- Background & Surface -->
-        <color name="background">#FFFFFF</color>
+        <color name="background">#F6F7FB</color>
         <color name="surface">#FFFFFF</color>
-        <color name="surface_variant">#F5F5F5</color>
+        <color name="surface_variant">#EEF0F7</color>
 
         <!-- Text Colors -->
-        <color name="text_primary">#212121</color>
-        <color name="text_secondary">#757575</color>
-        <color name="text_hint">#BDBDBD</color>
+        <color name="text_primary">#191B2A</color>
+        <color name="text_secondary">#656A7D</color>
+        <color name="text_hint">#8D92A3</color>
 
         <!-- Status Colors -->
         <color name="success">#4CAF50</color>
@@ -106,8 +128,8 @@
         <color name="info">#2196F3</color>
 
         <!-- Utility Colors -->
-        <color name="divider">#E0E0E0</color>
-        <color name="light_gray">#F0F0F0</color>
+        <color name="divider">#E4E6EF</color>
+        <color name="light_gray">#F0F1F6</color>
         <color name="dark_gray">#424242</color>
 
         <!-- Gradient Colors -->

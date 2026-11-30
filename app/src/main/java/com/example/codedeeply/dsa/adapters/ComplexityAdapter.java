@@ -9,6 +9,7 @@ import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.codedeeply.R;
 import com.example.codedeeply.dsa.models.ComplexityItem;
+import java.util.ArrayList;
 import java.util.List;
 
 public class ComplexityAdapter extends RecyclerView.Adapter<ComplexityAdapter.ViewHolder> {
@@ -20,8 +21,9 @@ public class ComplexityAdapter extends RecyclerView.Adapter<ComplexityAdapter.Vi
     }
 
     public void updateList(List<ComplexityItem> newList) {
+        List<ComplexityItem> updatedItems = new ArrayList<>(newList);
         complexities.clear();
-        complexities.addAll(newList);
+        complexities.addAll(updatedItems);
         notifyDataSetChanged();
     }
 

@@ -6,6 +6,7 @@ import android.text.TextUtils;
 import android.widget.*;
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.codedeeply.R;
+import com.example.codedeeply.navigation.AppNavigator;
 import com.example.codedeeply.home.HomeActivity;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.firebase.auth.FirebaseAuth;
@@ -18,7 +19,7 @@ public class LoginActivity extends AppCompatActivity {
     private FirebaseAuth auth;
     private EditText emailEditText, passwordEditText;
     private Button loginButton;
-    private TextView registerTextView;
+    private TextView registerTextView, forgotPasswordTextView;
     private LinearProgressIndicator progressIndicator;
 
     @Override
@@ -37,6 +38,7 @@ public class LoginActivity extends AppCompatActivity {
         passwordEditText = findViewById(R.id.etPassword);
         loginButton = findViewById(R.id.btnLogin);
         registerTextView = findViewById(R.id.tvRegister);
+        forgotPasswordTextView = findViewById(R.id.tvForgotPassword);
         progressIndicator = findViewById(R.id.progressIndicator);
 
         // Hide progress indicator initially
@@ -49,6 +51,31 @@ public class LoginActivity extends AppCompatActivity {
         registerTextView.setOnClickListener(v ->
             startActivity(new Intent(this, RegisterActivity.class))
         );
+        forgotPasswordTextView.setOnClickListener(v -> sendPasswordResetEmail());
+    }
+
+    private void sendPasswordResetEmail() {
+        String email = emailEditText.getText().toString().trim();
+        if (TextUtils.isEmpty(email)) {
+            emailEditText.setError("Enter your email to reset your password");
+            emailEditText.requestFocus();
+            return;
+        }
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            emailEditText.setError("Enter a valid email address");
+            emailEditText.requestFocus();
+            return;
+        }
+
+        forgotPasswordTextView.setEnabled(false);
+        auth.sendPasswordResetEmail(email).addOnCompleteListener(task -> {
+            forgotPasswordTextView.setEnabled(true);
+            if (task.isSuccessful()) {
+                Toast.makeText(this, "If an account exists, a password reset email has been sent.", Toast.LENGTH_LONG).show();
+            } else {
+                Toast.makeText(this, "Could not send reset email. Check your connection and try again.", Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void attemptLogin() {
@@ -132,9 +159,6 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void navigateToHome() {
-        Intent intent = new Intent(this, HomeActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
-        finish();
+        AppNavigator.openAuthenticatedHome(this, null);
     }
 }
