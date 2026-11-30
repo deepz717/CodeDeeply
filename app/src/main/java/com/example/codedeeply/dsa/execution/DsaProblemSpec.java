@@ -106,7 +106,7 @@ public final class DsaProblemSpec {
         add("valid-parentheses", "One string containing only bracket characters", "Print true if every bracket is correctly matched and nested; otherwise false.",
                 "()[]{}", "true", "(]", "false");
         add("queue-using-stacks", "q followed by q operations: push x, pop, peek, or empty", "For pop/peek print the value; for empty print true or false. Print one result per query.",
-                "7\npush 1\npush 2\npeek\npop\nempty\npop\nempty", "2\n1\nfalse\n2\ntrue", "3\npush 5\npop\nempty", "5\ntrue");
+                "7\npush 1\npush 2\npeek\npop\nempty\npop\nempty", "1\n1\nfalse\n2\ntrue", "3\npush 5\npop\nempty", "5\ntrue");
 
         add("merge-sort", "n, followed by n integers", "Print the values in ascending order.",
                 "6\n5 2 3 1 4 2", "1 2 2 3 4 5", "1\n-3", "-3");

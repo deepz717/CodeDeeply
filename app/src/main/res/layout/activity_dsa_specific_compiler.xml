@@ -33,6 +33,8 @@
             android:text="Two Sum"
             android:textSize="18sp"
             android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:textColor="@color/text_primary" />
 
         <TextView
@@ -44,6 +46,7 @@
             android:textColor="@color/text_secondary"
             android:fontFamily="sans-serif"
             android:maxLines="2"
+            android:ellipsize="end"
             android:layout_marginTop="4dp"
             android:background="@color/surface_variant"
             android:padding="8dp"
@@ -104,15 +107,21 @@
             android:layout_height="wrap_content"
             android:layout_weight="1" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTestCases"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
             android:text="Test Cases"
             android:textSize="12sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:minWidth="0dp"
             android:layout_marginStart="8dp"
             app:icon="@drawable/ic_test"
+            app:iconSize="16dp"
             app:iconGravity="textStart"
+            app:iconPadding="4dp"
+            app:cornerRadius="10dp"
             style="@style/Widget.MaterialComponents.Button.TextButton" />
 
     </LinearLayout>
@@ -184,7 +193,7 @@
         <EditText
             android:id="@+id/etCustomInput"
             android:layout_width="match_parent"
-            android:layout_height="88dp"
+            android:layout_height="76dp"
             android:layout_marginStart="12dp"
             android:layout_marginEnd="12dp"
             android:layout_marginBottom="4dp"
@@ -215,6 +224,7 @@
                 android:text="Run"
                 android:textSize="14sp"
                 android:maxLines="1"
+                android:ellipsize="end"
                 android:minWidth="0dp"
                 android:paddingStart="8dp"
                 android:paddingEnd="8dp"
@@ -233,6 +243,7 @@
                 android:text="Submit"
                 android:textSize="14sp"
                 android:maxLines="1"
+                android:ellipsize="end"
                 android:minWidth="0dp"
                 android:paddingStart="8dp"
                 android:paddingEnd="8dp"
@@ -263,6 +274,7 @@
                 android:text="Solution"
                 android:textSize="12sp"
                 android:maxLines="1"
+                android:ellipsize="end"
                 android:minWidth="0dp"
                 app:icon="@drawable/ic_solution"
                 app:iconSize="18dp"
@@ -279,6 +291,7 @@
                 android:text="Reset"
                 android:textSize="12sp"
                 android:maxLines="1"
+                android:ellipsize="end"
                 android:minWidth="0dp"
                 android:layout_marginStart="8dp"
                 app:icon="@drawable/ic_reset"

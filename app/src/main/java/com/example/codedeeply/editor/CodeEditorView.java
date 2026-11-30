@@ -88,6 +88,7 @@ public class CodeEditorView extends LinearLayout {
         lineNumbers.setPadding(16, 16, 16, 16);
         lineNumbers.setGravity(Gravity.TOP | Gravity.END);
         lineNumbers.setBackgroundColor(backgroundColor);
+        lineNumbers.setVerticalScrollBarEnabled(false);
         lineNumbers.setText("1\n");
 
         addView(lineNumbers);
@@ -113,9 +114,12 @@ public class CodeEditorView extends LinearLayout {
         codeEditor.setMaxLines(100);
         codeEditor.setTextIsSelectable(true);
         codeEditor.setCursorVisible(true);
+        codeEditor.setVerticalScrollBarEnabled(true);
 
         // Remove default EditText background
         codeEditor.setBackground(null);
+        codeEditor.setOnScrollChangeListener((view, scrollX, scrollY, oldScrollX, oldScrollY) ->
+                lineNumbers.scrollTo(0, scrollY));
     }
 
     private void createHorizontalScrollView() {
@@ -329,13 +333,13 @@ public class CodeEditorView extends LinearLayout {
     public void setTheme(String theme) {
         switch (theme.toLowerCase()) {
             case "dark":
-                backgroundColor = Color.parseColor("#1F2937");
-                defaultColor = Color.parseColor("#F9FAFB");
-                lineNumberColor = Color.parseColor("#9CA3AF");
-                keywordColor = Color.parseColor("#F87171");
-                commentColor = Color.parseColor("#9CA3AF");
-                stringColor = Color.parseColor("#34D399");
-                numberColor = Color.parseColor("#A78BFA");
+                backgroundColor = Color.parseColor("#1A1D30");
+                defaultColor = Color.parseColor("#F2F3FA");
+                lineNumberColor = Color.parseColor("#858BA8");
+                keywordColor = Color.parseColor("#FF7B72");
+                commentColor = Color.parseColor("#9DA4B7");
+                stringColor = Color.parseColor("#7EE787");
+                numberColor = Color.parseColor("#B392F0");
                 break;
 
             case "light":

@@ -1,0 +1,370 @@
+@@@two-sum@@@
+n, target = next_int(), next_int()
+values = read_array(n)
+seen = {}
+for i, value in enumerate(values):
+    other = target - value
+    if other in seen:
+        print(*sorted((i, seen[other])))
+        break
+    seen[value] = i
+else:
+    print(-1)
+@@@END@@@
+@@@best-time-stock@@@
+n = next_int(); prices = read_array(n)
+low, best = float('inf'), 0
+for price in prices:
+    low = min(low, price); best = max(best, price - low)
+print(best)
+@@@END@@@
+@@@max-subarray@@@
+n = next_int(); values = read_array(n)
+current = best = values[0]
+for value in values[1:]:
+    current = max(value, current + value); best = max(best, current)
+print(best)
+@@@END@@@
+@@@contains-duplicate@@@
+n = next_int(); values = read_array(n)
+print(len(set(values)) < n)
+@@@END@@@
+@@@product-array@@@
+n = next_int(); values = read_array(n); result = [1] * n
+prefix = 1
+for i, value in enumerate(values): result[i] = prefix; prefix *= value
+suffix = 1
+for i in range(n - 1, -1, -1): result[i] *= suffix; suffix *= values[i]
+print(*result)
+@@@END@@@
+@@@max-product-subarray@@@
+n = next_int(); values = read_array(n)
+hi = lo = best = values[0]
+for value in values[1:]:
+    if value < 0: hi, lo = lo, hi
+    hi, lo = max(value, hi * value), min(value, lo * value)
+    best = max(best, hi)
+print(best)
+@@@END@@@
+@@@find-min-rotated-sorted@@@
+n = next_int(); values = read_array(n); lo, hi = 0, n - 1
+while lo < hi:
+    mid = (lo + hi) // 2
+    if values[mid] > values[hi]: lo = mid + 1
+    else: hi = mid
+print(values[lo])
+@@@END@@@
+@@@search-rotated-sorted@@@
+n, target = next_int(), next_int(); values = read_array(n); lo, hi = 0, n - 1; answer = -1
+while lo <= hi:
+    mid = (lo + hi) // 2
+    if values[mid] == target: answer = mid; break
+    if values[lo] <= values[mid]:
+        if values[lo] <= target < values[mid]: hi = mid - 1
+        else: lo = mid + 1
+    else:
+        if values[mid] < target <= values[hi]: lo = mid + 1
+        else: hi = mid - 1
+print(answer)
+@@@END@@@
+@@@3sum@@@
+n = next_int(); values = sorted(read_array(n)); out = []
+for i in range(n - 2):
+    if i and values[i] == values[i - 1]: continue
+    left, right = i + 1, n - 1
+    while left < right:
+        total = values[i] + values[left] + values[right]
+        if total == 0:
+            out.append(f'{values[i]} {values[left]} {values[right]}')
+            a, b = values[left], values[right]
+            while left < right and values[left] == a: left += 1
+            while left < right and values[right] == b: right -= 1
+        elif total < 0: left += 1
+        else: right -= 1
+print('\n'.join(out), end='')
+@@@END@@@
+@@@container-most-water@@@
+n = next_int(); height = read_array(n); left, right, best = 0, n - 1, 0
+while left < right:
+    best = max(best, (right - left) * min(height[left], height[right]))
+    if height[left] < height[right]: left += 1
+    else: right -= 1
+print(best)
+@@@END@@@
+@@@next-permutation@@@
+n = next_int(); a = read_array(n); i = n - 2
+while i >= 0 and a[i] >= a[i + 1]: i -= 1
+if i >= 0:
+    j = n - 1
+    while a[j] <= a[i]: j -= 1
+    a[i], a[j] = a[j], a[i]
+a[i + 1:] = reversed(a[i + 1:])
+print(*a)
+@@@END@@@
+@@@merge-intervals@@@
+n = next_int(); intervals = sorted([[next_int(), next_int()] for _ in range(n)]); merged = []
+for start, end in intervals:
+    if not merged or start > merged[-1][1]: merged.append([start, end])
+    else: merged[-1][1] = max(merged[-1][1], end)
+print('\n'.join(f'{a} {b}' for a, b in merged), end='')
+@@@END@@@
+@@@set-matrix-zeroes@@@
+rows, cols = next_int(), next_int(); matrix = [read_array(cols) for _ in range(rows)]
+first_row = any(matrix[0][j] == 0 for j in range(cols)); first_col = any(matrix[i][0] == 0 for i in range(rows))
+for i in range(1, rows):
+    for j in range(1, cols):
+        if matrix[i][j] == 0: matrix[i][0] = matrix[0][j] = 0
+for i in range(1, rows):
+    for j in range(1, cols):
+        if matrix[i][0] == 0 or matrix[0][j] == 0: matrix[i][j] = 0
+if first_row: matrix[0] = [0] * cols
+if first_col:
+    for row in matrix: row[0] = 0
+print('\n'.join(' '.join(map(str, row)) for row in matrix))
+@@@END@@@
+@@@rotate-image@@@
+n = next_int(); matrix = [read_array(n) for _ in range(n)]
+rotated = [[matrix[n - 1 - r][c] for r in range(n)] for c in range(n)]
+print('\n'.join(' '.join(map(str, row)) for row in rotated))
+@@@END@@@
+@@@spiral-matrix@@@
+rows, cols = next_int(), next_int(); matrix = [read_array(cols) for _ in range(rows)]; result = []
+top, bottom, left, right = 0, rows - 1, 0, cols - 1
+while top <= bottom and left <= right:
+    result.extend(matrix[top][left:right + 1]); top += 1
+    for i in range(top, bottom + 1): result.append(matrix[i][right])
+    right -= 1
+    if top <= bottom: result.extend(matrix[bottom][left:right + 1][::-1]); bottom -= 1
+    if left <= right:
+        for i in range(bottom, top - 1, -1): result.append(matrix[i][left])
+        left += 1
+print(*result)
+@@@END@@@
+@@@reverse-list@@@
+n = next_int(); values = read_array(n); print(*values[::-1])
+@@@END@@@
+@@@detect-cycle@@@
+n, pos = next_int(), next_int(); values = read_array(n); print(n > 0 and 0 <= pos < n)
+@@@END@@@
+@@@merge-two-sorted-lists@@@
+n, m = next_int(), next_int(); a, b = read_array(n), read_array(m); i = j = 0; out = []
+while i < n or j < m:
+    if j == m or (i < n and a[i] <= b[j]): out.append(a[i]); i += 1
+    else: out.append(b[j]); j += 1
+print(*out)
+@@@END@@@
+@@@remove-nth-node@@@
+n, k = next_int(), next_int(); values = read_array(n)
+if 0 < k <= n: values.pop(n - k)
+print('EMPTY' if not values else ' '.join(map(str, values)))
+@@@END@@@
+@@@add-two-numbers@@@
+n = next_int(); a = read_array(n); m = next_int(); b = read_array(m); out = []; carry = 0; i = 0
+while i < max(n, m) or carry:
+    total = carry + (a[i] if i < n else 0) + (b[i] if i < m else 0)
+    out.append(total % 10); carry = total // 10; i += 1
+print(*out)
+@@@END@@@
+@@@intersection-two-lists@@@
+prefix_a, prefix_b, shared = next_int(), next_int(), next_int()
+read_array(prefix_a); read_array(prefix_b); common = read_array(shared)
+print(common[0] if shared else -1)
+@@@END@@@
+@@@palindrome-linked-list@@@
+n = next_int(); values = read_array(n); print(values == values[::-1])
+@@@END@@@
+@@@max-depth@@@
+n = next_int(); root = read_tree(n)
+def depth(node): return 0 if node is None else 1 + max(depth(node.left), depth(node.right))
+print(depth(root))
+@@@END@@@
+@@@validate-bst@@@
+n = next_int(); root = read_tree(n)
+def valid(node, lo, hi):
+    return True if node is None else lo < node.val < hi and valid(node.left, lo, node.val) and valid(node.right, node.val, hi)
+print(valid(root, -float('inf'), float('inf')))
+@@@END@@@
+@@@invert-binary-tree@@@
+n = next_int(); root = read_tree(n)
+def invert(node):
+    if node: node.left, node.right = invert(node.right), invert(node.left)
+    return node
+invert(root)
+if root is None: print()
+else:
+    queue = collections.deque([root]); result = []
+    while queue:
+        node = queue.popleft()
+        if node is None: result.append('#')
+        else: result.append(str(node.val)); queue.extend((node.left, node.right))
+    while result and result[-1] == '#': result.pop()
+    print(' '.join(result))
+@@@END@@@
+@@@binary-tree-level-order@@@
+n = next_int(); print(*level_values(read_tree(n)))
+@@@END@@@
+@@@lowest-common-ancestor@@@
+n, p, q = next_int(), next_int(), next_int(); node = read_tree(n)
+while node is not None:
+    if p < node.val and q < node.val: node = node.left
+    elif p > node.val and q > node.val: node = node.right
+    else: break
+print(-1 if node is None else node.val)
+@@@END@@@
+@@@subtree-of-another-tree@@@
+n, m = next_int(), next_int(); root, sub = read_tree(n), read_tree(m)
+def contains(node): return False if node is None else same_tree(node, sub) or contains(node.left) or contains(node.right)
+print(sub is None or contains(root))
+@@@END@@@
+@@@construct-binary-tree@@@
+n = next_int(); preorder, inorder = read_array(n), read_array(n); positions = {v:i for i,v in enumerate(inorder)}; at = 0
+def build(lo, hi):
+    global at
+    if lo > hi: return None
+    value = preorder[at]; at += 1; node = TreeNode(value); mid = positions[value]
+    node.left, node.right = build(lo, mid - 1), build(mid + 1, hi)
+    return node
+print(*level_values(build(0, n - 1)))
+@@@END@@@
+@@@path-sum@@@
+target, n = next_int(), next_int(); root = read_tree(n)
+def has_path(node, remaining):
+    if node is None: return False
+    remaining -= node.val
+    if node.left is None and node.right is None: return remaining == 0
+    return has_path(node.left, remaining) or has_path(node.right, remaining)
+print(has_path(root, target))
+@@@END@@@
+@@@clone-graph@@@
+n, m = next_int(), next_int(); graph = [set() for _ in range(n + 1)]
+for _ in range(m):
+    a, b = next_int(), next_int(); graph[a].add(b); graph[b].add(a)
+for i in range(1, n + 1): print(i, *sorted(graph[i]))
+@@@END@@@
+@@@course-schedule@@@
+n, m = next_int(), next_int(); graph = [[] for _ in range(n)]; indegree = [0] * n
+for _ in range(m):
+    course, pre = next_int(), next_int(); graph[pre].append(course); indegree[course] += 1
+queue = collections.deque(i for i, d in enumerate(indegree) if d == 0); done = 0
+while queue:
+    node = queue.popleft(); done += 1
+    for nxt in graph[node]:
+        indegree[nxt] -= 1
+        if indegree[nxt] == 0: queue.append(nxt)
+print(done == n)
+@@@END@@@
+@@@number-of-islands@@@
+rows, cols = next_int(), next_int(); grid = [read_array(cols) for _ in range(rows)]; count = 0
+for r in range(rows):
+    for c in range(cols):
+        if grid[r][c] == 1:
+            count += 1; queue = [(r, c)]; grid[r][c] = 0
+            for x, y in queue:
+                for dx, dy in ((1,0),(-1,0),(0,1),(0,-1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < rows and 0 <= ny < cols and grid[nx][ny] == 1: grid[nx][ny] = 0; queue.append((nx, ny))
+print(count)
+@@@END@@@
+@@@climbing-stairs@@@
+n = next_int(); a, b = 1, 1
+for _ in range(n): a, b = b, a + b
+print(a)
+@@@END@@@
+@@@coin-change@@@
+amount, n = next_int(), next_int(); coins = read_array(n); dp = [amount + 1] * (amount + 1); dp[0] = 0
+for coin in coins:
+    for value in range(coin, amount + 1): dp[value] = min(dp[value], dp[value - coin] + 1)
+print(-1 if dp[amount] > amount else dp[amount])
+@@@END@@@
+@@@longest-increasing-subsequence@@@
+n = next_int(); tails = []
+for value in read_array(n):
+    index = bisect.bisect_left(tails, value)
+    if index == len(tails): tails.append(value)
+    else: tails[index] = value
+print(len(tails))
+@@@END@@@
+@@@longest-substring@@@
+s = next_token(); last = {}; left = best = 0
+for i, char in enumerate(s):
+    left = max(left, last.get(char, -1) + 1); last[char] = i; best = max(best, i - left + 1)
+print(best)
+@@@END@@@
+@@@longest-palindromic-substring@@@
+s = next_token(); best_start, best_len = 0, 1
+for center in range(len(s)):
+    for left, right in ((center, center), (center, center + 1)):
+        while left >= 0 and right < len(s) and s[left] == s[right]:
+            if right - left + 1 > best_len: best_start, best_len = left, right - left + 1
+            left -= 1; right += 1
+print(s[best_start:best_start + best_len])
+@@@END@@@
+@@@valid-parentheses@@@
+s = next_token(); stack = []; pairs = {')':'(', ']':'[', '}':'{'}; ok = True
+for char in s:
+    if char in '([{': stack.append(char)
+    elif not stack or stack.pop() != pairs.get(char): ok = False; break
+print(ok and not stack)
+@@@END@@@
+@@@queue-using-stacks@@@
+q = next_int(); incoming, outgoing, result = [], [], []
+for _ in range(q):
+    op = next_token()
+    if op == 'push': incoming.append(next_int())
+    else:
+        if not outgoing: outgoing.extend(reversed(incoming)); incoming.clear()
+        if op == 'empty': result.append(str(not incoming and not outgoing).lower())
+        elif op == 'pop': result.append(str(outgoing.pop() if outgoing else -1))
+        elif op == 'peek': result.append(str(outgoing[-1] if outgoing else -1))
+print('\n'.join(result), end='')
+@@@END@@@
+@@@merge-sort@@@
+def merge_sort(a):
+    if len(a) < 2: return a
+    mid = len(a) // 2; left, right = merge_sort(a[:mid]), merge_sort(a[mid:]); out = []; i = j = 0
+    while i < len(left) or j < len(right):
+        if j == len(right) or (i < len(left) and left[i] <= right[j]): out.append(left[i]); i += 1
+        else: out.append(right[j]); j += 1
+    return out
+n = next_int(); print(*merge_sort(read_array(n)))
+@@@END@@@
+@@@quick-sort@@@
+def quick_sort(a, left, right):
+    if left >= right: return
+    pivot = a[(left + right) // 2]; i, j = left, right
+    while i <= j:
+        while a[i] < pivot: i += 1
+        while a[j] > pivot: j -= 1
+        if i <= j: a[i], a[j] = a[j], a[i]; i += 1; j -= 1
+    if left < j: quick_sort(a, left, j)
+    if i < right: quick_sort(a, i, right)
+n = next_int(); values = read_array(n); quick_sort(values, 0, n - 1); print(*values)
+@@@END@@@
+@@@subsets@@@
+n = next_int(); values = sorted(read_array(n)); out = []
+def make_subsets(start, path):
+    out.append('-' if not path else ' '.join(map(str, path)))
+    for i in range(start, n): path.append(values[i]); make_subsets(i + 1, path); path.pop()
+make_subsets(0, []); print('\n'.join(out), end='')
+@@@END@@@
+@@@permutations@@@
+n = next_int(); values = sorted(read_array(n)); out = []; used = [False] * n
+def make_permutations(path):
+    if len(path) == n: out.append(' '.join(map(str, path))); return
+    for i in range(n):
+        if not used[i]: used[i] = True; path.append(values[i]); make_permutations(path); path.pop(); used[i] = False
+make_permutations([]); print('\n'.join(out), end='')
+@@@END@@@
+@@@jump-game@@@
+n = next_int(); jumps = read_array(n); reach = 0
+for i, distance in enumerate(jumps):
+    if i > reach: break
+    reach = max(reach, i + distance)
+print(reach >= n - 1)
+@@@END@@@
+@@@binary-search@@@
+n, target = next_int(), next_int(); values = read_array(n); print(bisect.bisect_left(values, target) if target in values else -1)
+@@@END@@@
+@@@number-of-1-bits@@@
+print(next_int().bit_count())
+@@@END@@@

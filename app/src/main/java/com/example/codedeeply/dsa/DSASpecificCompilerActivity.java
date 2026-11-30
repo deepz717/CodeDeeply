@@ -132,6 +132,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
         }
         tabLayout = findViewById(R.id.tabLayout);
         codeEditor = findViewById(R.id.codeEditor);
+        applyEditorPreferences();
         etCustomInput = findViewById(R.id.etCustomInput);
         spinnerLanguage = findViewById(R.id.spinnerLanguage);
         btnRun = findViewById(R.id.btnRun);
@@ -1343,7 +1344,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            getSupportActionBar().setTitle("Solve Problem");
+            getSupportActionBar().setTitle("Practice");
         }
         toolbar.setNavigationOnClickListener(v -> onBackPressed());
     }
@@ -1356,6 +1357,15 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
             android.R.layout.simple_spinner_item, languages);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerLanguage.setAdapter(adapter);
+        String preferredLanguage = getSharedPreferences("dsa_local_settings", MODE_PRIVATE)
+                .getString("default_language", "Java");
+        for (int i = 0; i < languages.length; i++) {
+            if (languages[i].equalsIgnoreCase(preferredLanguage)) {
+                currentLanguage = normalizeLanguage(languages[i]);
+                spinnerLanguage.setSelection(i, false);
+                break;
+            }
+        }
 
         spinnerLanguage.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -1434,14 +1444,43 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
 
     private void loadStarterCode() {
         if (problemSpec == null || codeEditor == null) return;
-        String key = draftKey(problemId, currentLanguage);
-        String starterCode = codeDrafts.getString(key, null);
-        if (starterCode == null || starterCode.trim().isEmpty()) {
-            starterCode = DsaStarterCode.forProblem(currentLanguage, problemId, problemSpec);
-        }
+        String starterCode = getSavedOrStarterCode();
+        codeEditor.setLanguage(currentLanguage);
         codeEditor.setText(starterCode);
         currentCode = starterCode;
         updateMethodSignature();
+    }
+
+    private void applyEditorPreferences() {
+        if (codeEditor == null) return;
+        android.content.SharedPreferences preferences =
+                getSharedPreferences("dsa_local_settings", MODE_PRIVATE);
+        String theme = preferences.getString("theme", "System Default");
+        boolean systemIsDark = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        boolean useDarkEditor = "dark".equalsIgnoreCase(theme)
+                || ("system default".equalsIgnoreCase(theme) && systemIsDark);
+        codeEditor.setTheme(useDarkEditor ? "dark" : "light");
+
+        String size = preferences.getString("font_size", "Medium");
+        float textSize = "small".equalsIgnoreCase(size) ? 12f
+                : "large".equalsIgnoreCase(size) ? 16f : 14f;
+        codeEditor.setTextSize(textSize);
+    }
+
+    private String getSavedOrStarterCode() {
+        String key = draftKey(problemId, currentLanguage);
+        String savedCode = codeDrafts.getString(key, null);
+        if (savedCode != null && !savedCode.trim().isEmpty() && !isLegacyTodoDraft(savedCode)) {
+            return savedCode;
+        }
+        return DsaStarterCode.forProblem(this, currentLanguage, problemId, problemSpec);
+    }
+
+    private boolean isLegacyTodoDraft(String code) {
+        return code.contains("TODO: read the input, solve the problem, and print the answer")
+                || code.contains("TODO: parse data, solve the problem, and print the answer");
     }
 
     private String draftKey(String id, String language) {
@@ -1919,10 +1958,9 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
     }
 
     private String getSolutionForLanguage(String language) {
-        if ("two-sum".equals(problemId) && problemSpec != null) {
-            // Reference code must match this screen's full stdin/stdout runner, so
-            // users can load it and immediately run or submit it in any supported language.
-            return DsaStarterCode.forProblem(language, problemId, problemSpec);
+        if (problemSpec != null) {
+            // Reference code uses this screen's exact stdin/stdout contract for every catalog problem.
+            return DsaStarterCode.forProblem(this, language, problemId, problemSpec);
         }
         if (problem == null || problem.getSolutions() == null) return null;
         for (DSAProblem.Solution solution : problem.getSolutions()) {
@@ -1945,7 +1983,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
                 if (problemId != null) {
                     codeDrafts.edit().remove(draftKey(problemId, currentLanguage)).apply();
                 }
-                String starterCode = DsaStarterCode.forProblem(currentLanguage, problemId, problemSpec);
+                String starterCode = DsaStarterCode.forProblem(this, currentLanguage, problemId, problemSpec);
                 currentCode = starterCode;
                 codeEditor.setText(starterCode);
                 Toast.makeText(this, "Code reset", Toast.LENGTH_SHORT).show();

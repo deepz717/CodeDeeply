@@ -415,6 +415,18 @@ public class VisualizerActivity extends AppCompatActivity {
 
     // Visualization Preparation
     private void prepareVisualization() {
+        stopAnimation();
+        animationHandler.removeCallbacks(autoPlayRunnable);
+        isPlaying = false;
+        autoPlayMode = false;
+        btnPlay.setIconResource(R.drawable.ic_play);
+        btnAutoPlay.setBackgroundColor(getColor(R.color.surface_dark));
+        btnAutoPlay.setTextColor(getColor(R.color.text_primary));
+        animationSteps.clear();
+        currentStep = 0;
+        tvStepCount.setText("Step 0/0");
+        stepDescriptionContainer.setVisibility(View.GONE);
+
         if (sourceData != null) arrayData = sourceData.clone();
         if (arrayData == null || arrayData.length == 0) {
             showLoading(false);
@@ -424,8 +436,6 @@ public class VisualizerActivity extends AppCompatActivity {
         }
         showLoading(true);
         tvStatus.setText("Preparing visualization...");
-        animationSteps.clear();
-        currentStep = 0;
 
         // The demo structures are deliberately small; generating their snapshots
         // synchronously prevents stale work when users switch algorithms quickly.
@@ -446,6 +456,7 @@ public class VisualizerActivity extends AppCompatActivity {
             stepDescriptionContainer.setVisibility(View.VISIBLE);
         } else {
             tvStatus.setText("No steps available for this selection");
+            stepDescriptionContainer.setVisibility(View.GONE);
             noDataView.setVisibility(View.VISIBLE);
         }
         updateComplexityInfo();

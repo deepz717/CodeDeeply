@@ -1,0 +1,142 @@
+@@@two-sum@@@
+int n=nextInt(), target=nextInt(); auto a=readArray(n); unordered_map<int,int> seen;
+for(int i=0;i<n;i++){int other=target-a[i];if(seen.count(other)){cout<<min(i,seen[other])<<' '<<max(i,seen[other])<<'\n';return 0;}seen[a[i]]=i;}cout<<-1<<'\n';
+@@@END@@@
+@@@best-time-stock@@@
+int n=nextInt();auto a=readArray(n);int low=INT_MAX;long long best=0;for(int x:a){low=min(low,x);best=max(best,(long long)x-low);}cout<<best<<'\n';
+@@@END@@@
+@@@max-subarray@@@
+int n=nextInt();auto a=readArray(n);long long cur=a[0],best=a[0];for(int i=1;i<n;i++){cur=max((long long)a[i],cur+a[i]);best=max(best,cur);}cout<<best<<'\n';
+@@@END@@@
+@@@contains-duplicate@@@
+int n=nextInt();unordered_set<int>s;bool duplicate=false;for(int x:readArray(n))if(!s.insert(x).second)duplicate=true;cout<<boolalpha<<duplicate<<'\n';
+@@@END@@@
+@@@product-array@@@
+int n=nextInt();auto a=readArray(n);vector<long long>out(n);long long p=1;for(int i=0;i<n;i++){out[i]=p;p*=a[i];}long long s=1;for(int i=n-1;i>=0;i--){out[i]*=s;s*=a[i];}for(int i=0;i<n;i++)cout<<(i?" ":"")<<out[i];cout<<'\n';
+@@@END@@@
+@@@max-product-subarray@@@
+int n=nextInt();auto a=readArray(n);long long hi=a[0],lo=a[0],best=a[0];for(int i=1;i<n;i++){long long x=a[i];if(x<0)swap(hi,lo);hi=max(x,hi*x);lo=min(x,lo*x);best=max(best,hi);}cout<<best<<'\n';
+@@@END@@@
+@@@find-min-rotated-sorted@@@
+int n=nextInt();auto a=readArray(n);int l=0,r=n-1;while(l<r){int m=l+(r-l)/2;if(a[m]>a[r])l=m+1;else r=m;}cout<<a[l]<<'\n';
+@@@END@@@
+@@@search-rotated-sorted@@@
+int n=nextInt(),target=nextInt();auto a=readArray(n);int l=0,r=n-1;while(l<=r){int m=l+(r-l)/2;if(a[m]==target){cout<<m<<'\n';return 0;}if(a[l]<=a[m]){if(a[l]<=target&&target<a[m])r=m-1;else l=m+1;}else{if(a[m]<target&&target<=a[r])l=m+1;else r=m-1;}}cout<<-1<<'\n';
+@@@END@@@
+@@@3sum@@@
+int n=nextInt();auto a=readArray(n);sort(a.begin(),a.end());vector<array<int,3>>out;for(int i=0;i<n-2;i++){if(i&&a[i]==a[i-1])continue;int l=i+1,r=n-1;while(l<r){long long s=(long long)a[i]+a[l]+a[r];if(s==0){out.push_back({a[i],a[l],a[r]});int x=a[l],y=a[r];while(l<r&&a[l]==x)l++;while(l<r&&a[r]==y)r--;}else if(s<0)l++;else r--;}}for(auto t:out)cout<<t[0]<<' '<<t[1]<<' '<<t[2]<<'\n';
+@@@END@@@
+@@@container-most-water@@@
+int n=nextInt();auto h=readArray(n);int l=0,r=n-1;long long best=0;while(l<r){best=max(best,(long long)(r-l)*min(h[l],h[r]));if(h[l]<h[r])l++;else r--;}cout<<best<<'\n';
+@@@END@@@
+@@@next-permutation@@@
+int n=nextInt();auto a=readArray(n);int i=n-2;while(i>=0&&a[i]>=a[i+1])i--;if(i>=0){int j=n-1;while(a[j]<=a[i])j--;swap(a[i],a[j]);}reverse(a.begin()+i+1,a.end());for(int j=0;j<n;j++)cout<<(j?" ":"")<<a[j];cout<<'\n';
+@@@END@@@
+@@@merge-intervals@@@
+int n=nextInt();vector<pair<int,int>>a(n);for(auto&x:a){x.first=nextInt();x.second=nextInt();}sort(a.begin(),a.end());vector<pair<int,int>>m;for(auto x:a){if(m.empty()||x.first>m.back().second)m.push_back(x);else m.back().second=max(m.back().second,x.second);}for(auto x:m)cout<<x.first<<' '<<x.second<<'\n';
+@@@END@@@
+@@@set-matrix-zeroes@@@
+int r=nextInt(),c=nextInt();vector<vector<int>>a(r,vector<int>(c));for(auto&row:a)for(int&x:row)x=nextInt();bool fr=false,fc=false;for(int j=0;j<c;j++)fr|=a[0][j]==0;for(int i=0;i<r;i++)fc|=a[i][0]==0;for(int i=1;i<r;i++)for(int j=1;j<c;j++)if(!a[i][j])a[i][0]=a[0][j]=0;for(int i=1;i<r;i++)for(int j=1;j<c;j++)if(!a[i][0]||!a[0][j])a[i][j]=0;if(fr)fill(a[0].begin(),a[0].end(),0);if(fc)for(int i=0;i<r;i++)a[i][0]=0;for(auto&row:a){for(int j=0;j<c;j++)cout<<(j?" ":"")<<row[j];cout<<'\n';}
+@@@END@@@
+@@@rotate-image@@@
+int n=nextInt();vector<vector<int>>a(n,vector<int>(n));for(auto&row:a)for(int&x:row)x=nextInt();for(int i=0;i<n;i++)for(int j=i+1;j<n;j++)swap(a[i][j],a[j][i]);for(auto&row:a){reverse(row.begin(),row.end());for(int j=0;j<n;j++)cout<<(j?" ":"")<<row[j];cout<<'\n';}
+@@@END@@@
+@@@spiral-matrix@@@
+int r=nextInt(),c=nextInt();vector<vector<int>>a(r,vector<int>(c));for(auto&row:a)for(int&x:row)x=nextInt();vector<int>o;int top=0,bot=r-1,left=0,right=c-1;while(top<=bot&&left<=right){for(int j=left;j<=right;j++)o.push_back(a[top][j]);top++;for(int i=top;i<=bot;i++)o.push_back(a[i][right]);right--;if(top<=bot){for(int j=right;j>=left;j--)o.push_back(a[bot][j]);bot--;}if(left<=right){for(int i=bot;i>=top;i--)o.push_back(a[i][left]);left++;}}for(int i=0;i<(int)o.size();i++)cout<<(i?" ":"")<<o[i];cout<<'\n';
+@@@END@@@
+@@@reverse-list@@@
+int n=nextInt();auto a=readArray(n);reverse(a.begin(),a.end());for(int i=0;i<n;i++)cout<<(i?" ":"")<<a[i];cout<<'\n';
+@@@END@@@
+@@@detect-cycle@@@
+int n=nextInt(),pos=nextInt();auto a=readArray(n);cout<<boolalpha<<(n>0&&pos>=0&&pos<n)<<'\n';
+@@@END@@@
+@@@merge-two-sorted-lists@@@
+int n=nextInt(),m=nextInt();auto a=readArray(n),b=readArray(m);int i=0,j=0;vector<int>o;while(i<n||j<m){if(j==m||(i<n&&a[i]<=b[j]))o.push_back(a[i++]);else o.push_back(b[j++]);}for(int k=0;k<(int)o.size();k++)cout<<(k?" ":"")<<o[k];cout<<'\n';
+@@@END@@@
+@@@remove-nth-node@@@
+int n=nextInt(),k=nextInt();auto a=readArray(n);if(k>0&&k<=n)a.erase(a.begin()+n-k);if(a.empty())cout<<"EMPTY\n";else{for(int i=0;i<(int)a.size();i++)cout<<(i?" ":"")<<a[i];cout<<'\n';}
+@@@END@@@
+@@@add-two-numbers@@@
+int n=nextInt();auto a=readArray(n);int m=nextInt();auto b=readArray(m);vector<int>o;int carry=0;for(int i=0;i<max(n,m)||carry;i++){int s=carry+(i<n?a[i]:0)+(i<m?b[i]:0);o.push_back(s%10);carry=s/10;}for(int i=0;i<(int)o.size();i++)cout<<(i?" ":"")<<o[i];cout<<'\n';
+@@@END@@@
+@@@intersection-two-lists@@@
+int a=nextInt(),b=nextInt(),shared=nextInt();auto x=readArray(a),y=readArray(b),z=readArray(shared);cout<<(shared?z[0]:-1)<<'\n';
+@@@END@@@
+@@@palindrome-linked-list@@@
+int n=nextInt();auto a=readArray(n);bool ok=true;for(int i=0;i<n/2;i++)if(a[i]!=a[n-1-i])ok=false;cout<<boolalpha<<ok<<'\n';
+@@@END@@@
+@@@max-depth@@@
+int n=nextInt();auto root=readTree(n);auto depth=[&](auto&&self,TreeNode*x)->int{return x?1+max(self(self,x->left),self(self,x->right)):0;};cout<<depth(depth,root)<<'\n';
+@@@END@@@
+@@@validate-bst@@@
+int n=nextInt();auto root=readTree(n);auto valid=[&](auto&&self,TreeNode*x,long long lo,long long hi)->bool{return !x?true:(x->val>lo&&x->val<hi&&self(self,x->left,lo,x->val)&&self(self,x->right,x->val,hi));};cout<<boolalpha<<valid(valid,root,LLONG_MIN,LLONG_MAX)<<'\n';
+@@@END@@@
+@@@invert-binary-tree@@@
+int n=nextInt();auto root=readTree(n);auto inv=[&](auto&&self,TreeNode*x)->TreeNode*{if(!x)return x;swap(x->left,x->right);self(self,x->left);self(self,x->right);return x;};inv(inv,root);if(!root){cout<<'\n';return 0;}queue<TreeNode*>q;q.push(root);vector<string>out;while(!q.empty()){auto x=q.front();q.pop();if(!x)out.push_back("#");else{out.push_back(to_string(x->val));q.push(x->left);q.push(x->right);}}while(!out.empty()&&out.back()=="#")out.pop_back();for(int i=0;i<(int)out.size();i++)cout<<(i?" ":"")<<out[i];cout<<'\n';
+@@@END@@@
+@@@binary-tree-level-order@@@
+int n=nextInt();auto root=readTree(n);auto v=levelValues(root);for(int i=0;i<(int)v.size();i++)cout<<(i?" ":"")<<v[i];cout<<'\n';
+@@@END@@@
+@@@lowest-common-ancestor@@@
+int n=nextInt(),p=nextInt(),qv=nextInt();auto x=readTree(n);while(x){if(p<x->val&&qv<x->val)x=x->left;else if(p>x->val&&qv>x->val)x=x->right;else break;}cout<<(x?x->val:-1)<<'\n';
+@@@END@@@
+@@@subtree-of-another-tree@@@
+int n=nextInt(),m=nextInt();auto root=readTree(n),sub=readTree(m);auto contains=[&](auto&&self,TreeNode*x)->bool{return x&&(sameTree(x,sub)||self(self,x->left)||self(self,x->right));};cout<<boolalpha<<(!sub||contains(contains,root))<<'\n';
+@@@END@@@
+@@@construct-binary-tree@@@
+int n=nextInt();auto pre=readArray(n),ino=readArray(n);unordered_map<int,int>idx;for(int i=0;i<n;i++)idx[ino[i]]=i;int at=0;auto build=[&](auto&&self,int l,int r)->TreeNode*{if(l>r)return nullptr;int v=pre[at++],m=idx[v];auto x=new TreeNode(v);x->left=self(self,l,m-1);x->right=self(self,m+1,r);return x;};auto v=levelValues(build(build,0,n-1));for(int i=0;i<(int)v.size();i++)cout<<(i?" ":"")<<v[i];cout<<'\n';
+@@@END@@@
+@@@path-sum@@@
+long long target=stoll(nextToken());int n=nextInt();auto root=readTree(n);auto path=[&](auto&&self,TreeNode*x,long long rem)->bool{if(!x)return false;rem-=x->val;if(!x->left&&!x->right)return rem==0;return self(self,x->left,rem)||self(self,x->right,rem);};cout<<boolalpha<<path(path,root,target)<<'\n';
+@@@END@@@
+@@@clone-graph@@@
+int n=nextInt(),m=nextInt();vector<set<int>>g(n+1);for(int i=0;i<m;i++){int a=nextInt(),b=nextInt();g[a].insert(b);g[b].insert(a);}for(int i=1;i<=n;i++){cout<<i;for(int x:g[i])cout<<' '<<x;cout<<'\n';}
+@@@END@@@
+@@@course-schedule@@@
+int n=nextInt(),m=nextInt();vector<vector<int>>g(n);vector<int>d(n);for(int i=0;i<m;i++){int c=nextInt(),p=nextInt();g[p].push_back(c);d[c]++;}queue<int>q;for(int i=0;i<n;i++)if(!d[i])q.push(i);int done=0;while(!q.empty()){int x=q.front();q.pop();done++;for(int y:g[x])if(--d[y]==0)q.push(y);}cout<<boolalpha<<(done==n)<<'\n';
+@@@END@@@
+@@@number-of-islands@@@
+int r=nextInt(),c=nextInt();vector<vector<int>>g(r,vector<int>(c));for(auto&row:g)for(int&x:row)x=nextInt();int count=0,dr[4]={1,-1,0,0},dc[4]={0,0,1,-1};for(int i=0;i<r;i++)for(int j=0;j<c;j++)if(g[i][j]){count++;queue<pair<int,int>>q;q.push({i,j});g[i][j]=0;while(!q.empty()){auto[x,y]=q.front();q.pop();for(int k=0;k<4;k++){int u=x+dr[k],v=y+dc[k];if(u>=0&&u<r&&v>=0&&v<c&&g[u][v])g[u][v]=0,q.push({u,v});}}}cout<<count<<'\n';
+@@@END@@@
+@@@climbing-stairs@@@
+int n=nextInt();long long a=1,b=1;for(int i=0;i<n;i++){long long t=a+b;a=b;b=t;}cout<<a<<'\n';
+@@@END@@@
+@@@coin-change@@@
+int amount=nextInt(),n=nextInt();auto coins=readArray(n);vector<int>dp(amount+1,amount+1);dp[0]=0;for(int c:coins)for(int x=c;x<=amount;x++)dp[x]=min(dp[x],dp[x-c]+1);cout<<(dp[amount]>amount?-1:dp[amount])<<'\n';
+@@@END@@@
+@@@longest-increasing-subsequence@@@
+int n=nextInt();auto a=readArray(n);vector<int>tails;for(int x:a){auto it=lower_bound(tails.begin(),tails.end(),x);if(it==tails.end())tails.push_back(x);else *it=x;}cout<<tails.size()<<'\n';
+@@@END@@@
+@@@longest-substring@@@
+string s=nextToken();unordered_map<char,int>last;int left=0,best=0;for(int i=0;i<(int)s.size();i++){left=max(left,last.count(s[i])?last[s[i]]+1:0);last[s[i]]=i;best=max(best,i-left+1);}cout<<best<<'\n';
+@@@END@@@
+@@@longest-palindromic-substring@@@
+string s=nextToken();int start=0,best=1;for(int c=0;c<(int)s.size();c++)for(int mode=0;mode<2;mode++){int l=c,r=c+mode;while(l>=0&&r<(int)s.size()&&s[l]==s[r]){if(r-l+1>best)start=l,best=r-l+1;l--;r++;}}cout<<s.substr(start,best)<<'\n';
+@@@END@@@
+@@@valid-parentheses@@@
+string s=nextToken();vector<char>st;bool ok=true;for(char c:s){if(c=='('||c=='['||c=='{')st.push_back(c);else{if(st.empty()){ok=false;break;}char x=st.back();st.pop_back();if((c==')'&&x!='(')||(c==']'&&x!='[')||(c=='}'&&x!='{')){ok=false;break;}}}cout<<boolalpha<<(ok&&st.empty())<<'\n';
+@@@END@@@
+@@@queue-using-stacks@@@
+int qn=nextInt();stack<int>in,out;vector<string>ans;for(int i=0;i<qn;i++){string op=nextToken();if(op=="push")in.push(nextInt());else{if(out.empty())while(!in.empty())out.push(in.top()),in.pop();if(op=="empty")ans.push_back((in.empty()&&out.empty())?"true":"false");else if(op=="pop"||op=="peek"){int x=out.empty()?-1:(op=="pop"?(out.top()):out.top());if(op=="pop"&&!out.empty())out.pop();ans.push_back(to_string(x));}}}for(auto&s:ans)cout<<s<<'\n';
+@@@END@@@
+@@@merge-sort@@@
+int n=nextInt();auto a=readArray(n),tmp=a;function<void(int,int)>sorter=[&](int l,int r){if(r-l<2)return;int m=(l+r)/2;sorter(l,m);sorter(m,r);int i=l,j=m,k=l;while(i<m||j<r)tmp[k++]=(j>=r||(i<m&&a[i]<=a[j]))?a[i++]:a[j++];for(i=l;i<r;i++)a[i]=tmp[i];};sorter(0,n);for(int i=0;i<n;i++)cout<<(i?" ":"")<<a[i];cout<<'\n';
+@@@END@@@
+@@@quick-sort@@@
+int n=nextInt();auto a=readArray(n);function<void(int,int)>qs=[&](int l,int r){if(l>=r)return;int pivot=a[(l+r)/2],i=l,j=r;while(i<=j){while(a[i]<pivot)i++;while(a[j]>pivot)j--;if(i<=j)swap(a[i++],a[j--]);}if(l<j)qs(l,j);if(i<r)qs(i,r);};qs(0,n-1);for(int i=0;i<n;i++)cout<<(i?" ":"")<<a[i];cout<<'\n';
+@@@END@@@
+@@@subsets@@@
+int n=nextInt();auto a=readArray(n);sort(a.begin(),a.end());vector<string>out;vector<int>path;function<void(int)>gen=[&](int start){if(path.empty())out.push_back("-");else{string s;for(int x:path){if(!s.empty())s+=' ';s+=to_string(x);}out.push_back(s);}for(int i=start;i<n;i++){path.push_back(a[i]);gen(i+1);path.pop_back();}};gen(0);for(int i=0;i<(int)out.size();i++)cout<<(i?"\n":"")<<out[i];
+@@@END@@@
+@@@permutations@@@
+int n=nextInt();auto a=readArray(n);sort(a.begin(),a.end());vector<int>path;vector<bool>used(n);vector<string>out;function<void()>gen=[&](){if((int)path.size()==n){string s;for(int x:path){if(!s.empty())s+=' ';s+=to_string(x);}out.push_back(s);return;}for(int i=0;i<n;i++)if(!used[i]){used[i]=true;path.push_back(a[i]);gen();path.pop_back();used[i]=false;}};gen();for(int i=0;i<(int)out.size();i++)cout<<(i?"\n":"")<<out[i];
+@@@END@@@
+@@@jump-game@@@
+int n=nextInt();auto a=readArray(n);int reach=0;for(int i=0;i<n&&i<=reach;i++)reach=max(reach,i+a[i]);cout<<boolalpha<<(reach>=n-1)<<'\n';
+@@@END@@@
+@@@binary-search@@@
+int n=nextInt(),target=nextInt();auto a=readArray(n);auto it=lower_bound(a.begin(),a.end(),target);cout<<(it!=a.end()&&*it==target?int(it-a.begin()):-1)<<'\n';
+@@@END@@@
+@@@number-of-1-bits@@@
+uint32_t n=(uint32_t)stoull(nextToken());cout<<__builtin_popcount(n)<<'\n';
+@@@END@@@
