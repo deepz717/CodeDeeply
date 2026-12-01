@@ -204,7 +204,7 @@
         <EditText
             android:id="@+id/etCustomInput"
             android:layout_width="match_parent"
-            android:layout_height="76dp"
+            android:layout_height="60dp"
             android:layout_marginStart="12dp"
             android:layout_marginEnd="12dp"
             android:layout_marginBottom="4dp"

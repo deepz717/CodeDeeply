@@ -128,7 +128,8 @@
         <activity
             android:name=".dsa.DSASpecificCompilerActivity"
             android:exported="false"
-            android:theme="@style/Theme.CodeDeeply" />
+            android:theme="@style/Theme.CodeDeeply"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
 
         <activity
             android:name=".quiz.QuizResultActivity"

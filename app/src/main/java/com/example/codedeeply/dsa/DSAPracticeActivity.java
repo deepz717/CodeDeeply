@@ -197,7 +197,7 @@ public class DSAPracticeActivity extends AppCompatActivity
     private void setupToolbar() {
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
-        Objects.requireNonNull(getSupportActionBar()).setTitle("DSA Practice");
+        Objects.requireNonNull(getSupportActionBar()).setTitle("Practice Arena");
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
     }
 

@@ -31,6 +31,8 @@ import com.google.android.material.textfield.TextInputEditText;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -386,6 +388,21 @@ public class ProjectManagerActivity extends AppCompatActivity implements FileAda
         java.util.Map<String, ProjectFile> fileMap = new java.util.HashMap<>();
         java.util.Map<String, ProjectFile> nameMap = new java.util.HashMap<>();
 
+        // Build the complete asset index first so CSS in nested folders can resolve
+        // relative background images and font files regardless of traversal order.
+        for (ProjectFile file : allFiles) {
+            if (file.isDirectory()) continue;
+            String name = file.getName();
+            String fullPath = file.getFullPath();
+            if (fullPath != null) {
+                fileMap.put(fullPath.toLowerCase(java.util.Locale.ROOT), file);
+                if (fullPath.startsWith("/")) {
+                    fileMap.put(fullPath.substring(1).toLowerCase(java.util.Locale.ROOT), file);
+                }
+            }
+            if (name != null) nameMap.putIfAbsent(name.toLowerCase(java.util.Locale.ROOT), file);
+        }
+
         for (ProjectFile file : allFiles) {
             if (file.isDirectory()) continue;
             String name = file.getName();
@@ -393,23 +410,24 @@ public class ProjectManagerActivity extends AppCompatActivity implements FileAda
 
             // Store by full path and filename
             if (fullPath != null) {
-                fileMap.put(fullPath.toLowerCase(), file);
+                fileMap.put(fullPath.toLowerCase(java.util.Locale.ROOT), file);
                 if (fullPath.startsWith("/")) {
-                    fileMap.put(fullPath.substring(1).toLowerCase(), file);
+                    fileMap.put(fullPath.substring(1).toLowerCase(java.util.Locale.ROOT), file);
                 }
             }
-            nameMap.put(name.toLowerCase(), file);
+            nameMap.putIfAbsent(name.toLowerCase(java.util.Locale.ROOT), file);
 
-            if (name.endsWith(".html")) {
+            String lowerName = name.toLowerCase(java.util.Locale.ROOT);
+            if (lowerName.endsWith(".html") || lowerName.endsWith(".htm")) {
                 html = workspaceManager.readFileContent(file);
                 Log.d(TAG, "✅ Found HTML: " + name);
-            } else if (name.endsWith(".css")) {
+            } else if (lowerName.endsWith(".css")) {
                 String css = workspaceManager.readFileContent(file);
                 if (css != null) {
-                    cssBuilder.append(css).append("\n");
+                    cssBuilder.append(inlineCssAssets(css, fullPath, fileMap, nameMap)).append("\n");
                 }
                 Log.d(TAG, "✅ Found CSS: " + name);
-            } else if (name.endsWith(".js")) {
+            } else if (lowerName.endsWith(".js")) {
                 String js = workspaceManager.readFileContent(file);
                 if (js != null) {
                     jsBuilder.append(js).append("\n");
@@ -494,6 +512,69 @@ public class ProjectManagerActivity extends AppCompatActivity implements FileAda
                 Toast.makeText(this, "Failed to generate preview", Toast.LENGTH_SHORT).show();
             });
         }
+    }
+
+    private String inlineCssAssets(String css,
+                                   String cssPath,
+                                   java.util.Map<String, ProjectFile> fileMap,
+                                   java.util.Map<String, ProjectFile> nameMap) {
+        Pattern urlPattern = Pattern.compile("url\\(\\s*(['\"]?)([^'\"\\)]+)\\1\\s*\\)", Pattern.CASE_INSENSITIVE);
+        Matcher matcher = urlPattern.matcher(css);
+        StringBuffer result = new StringBuffer();
+        while (matcher.find()) {
+            String assetPath = matcher.group(2).trim();
+            String lowerPath = assetPath.toLowerCase(java.util.Locale.ROOT);
+            if (lowerPath.startsWith("data:") || lowerPath.startsWith("http:")
+                    || lowerPath.startsWith("https:") || lowerPath.startsWith("//")
+                    || lowerPath.startsWith("blob:") || assetPath.startsWith("#")) {
+                matcher.appendReplacement(result, Matcher.quoteReplacement(matcher.group(0)));
+                continue;
+            }
+
+            int suffixStart = assetPath.length();
+            int queryIndex = assetPath.indexOf('?');
+            int hashIndex = assetPath.indexOf('#');
+            if (queryIndex >= 0) suffixStart = Math.min(suffixStart, queryIndex);
+            if (hashIndex >= 0) suffixStart = Math.min(suffixStart, hashIndex);
+            String lookupPath = android.net.Uri.decode(assetPath.substring(0, suffixStart));
+            String baseDirectory = cssPath != null && cssPath.contains("/")
+                    ? cssPath.substring(0, cssPath.lastIndexOf('/') + 1) : "";
+            String combinedPath = lookupPath.startsWith("/")
+                    ? lookupPath.substring(1) : baseDirectory + lookupPath;
+            String normalizedPath = normalizeProjectAssetPath(combinedPath);
+            ProjectFile asset = fileMap.get(normalizedPath.toLowerCase(java.util.Locale.ROOT));
+            if (asset == null) {
+                String fileName = normalizedPath.substring(normalizedPath.lastIndexOf('/') + 1);
+                asset = nameMap.get(fileName.toLowerCase(java.util.Locale.ROOT));
+            }
+
+            String dataUri = asset == null ? null : getImageAsBase64(asset);
+            if (dataUri == null) {
+                matcher.appendReplacement(result, Matcher.quoteReplacement(matcher.group(0)));
+                continue;
+            }
+            matcher.appendReplacement(result, Matcher.quoteReplacement("url(\"" + dataUri + "\")"));
+        }
+        matcher.appendTail(result);
+        return result.toString();
+    }
+
+    private String normalizeProjectAssetPath(String path) {
+        Deque<String> parts = new ArrayDeque<>();
+        for (String part : path.replace('\\', '/').split("/")) {
+            if (part.isEmpty() || ".".equals(part)) continue;
+            if ("..".equals(part)) {
+                if (!parts.isEmpty()) parts.removeLast();
+            } else {
+                parts.addLast(part);
+            }
+        }
+        StringBuilder normalized = new StringBuilder();
+        for (String part : parts) {
+            if (normalized.length() > 0) normalized.append('/');
+            normalized.append(part);
+        }
+        return normalized.toString();
     }
 
     /**
@@ -627,7 +708,14 @@ public class ProjectManagerActivity extends AppCompatActivity implements FileAda
         if (lowerName.endsWith(".webp")) return "image/webp";
         if (lowerName.endsWith(".ico")) return "image/x-icon";
         if (lowerName.endsWith(".bmp")) return "image/bmp";
-        return "image/png";
+        if (lowerName.endsWith(".woff2")) return "font/woff2";
+        if (lowerName.endsWith(".woff")) return "font/woff";
+        if (lowerName.endsWith(".ttf")) return "font/ttf";
+        if (lowerName.endsWith(".otf")) return "font/otf";
+        if (lowerName.endsWith(".mp4")) return "video/mp4";
+        if (lowerName.endsWith(".webm")) return "video/webm";
+        if (lowerName.endsWith(".mp3")) return "audio/mpeg";
+        return "application/octet-stream";
     }
 
     /**

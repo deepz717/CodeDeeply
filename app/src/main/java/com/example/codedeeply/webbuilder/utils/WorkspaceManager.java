@@ -128,20 +128,25 @@ public class WorkspaceManager {
     }
 
     public Project duplicateProject(Project project) {
-        if (project == null) return null;
+        if (project == null || project.getUri() == null || workspaceUri == null) return null;
 
         String newName = project.getName() + " - Copy";
-        Project newProject = createProject(newName);
-        if (newProject == null) return null;
-
+        DocumentFile workspace = DocumentFile.fromTreeUri(context, workspaceUri);
         DocumentFile source = DocumentFile.fromTreeUri(context, project.getUri());
-        DocumentFile dest = DocumentFile.fromTreeUri(context, newProject.getUri());
+        if (workspace == null || source == null || !source.isDirectory()) return null;
 
-        if (source != null && dest != null) {
-            copyDirectory(source, dest);
+        DocumentFile dest = workspace.createDirectory(newName);
+        if (dest == null) return null;
+        if (!copyDirectory(source, dest)) {
+            // Never report a partially copied project as a successful duplicate.
+            dest.delete();
+            return null;
         }
 
-        return newProject;
+        Project duplicate = new Project(newName, dest.getUri());
+        loadProjectFiles(duplicate);
+        duplicate.setSize(calculateDirectorySize(dest));
+        return duplicate;
     }
 
     // ========== FILE OPERATIONS ==========
@@ -577,34 +582,36 @@ public class WorkspaceManager {
         }
     }
 
-    private void copyDirectory(DocumentFile source, DocumentFile dest) {
-        for (DocumentFile file : source.listFiles()) {
-            if (file.isDirectory()) {
-                DocumentFile newDir = dest.createDirectory(file.getName());
-                if (newDir != null) {
-                    copyDirectory(file, newDir);
+    private boolean copyDirectory(DocumentFile source, DocumentFile dest) {
+        try {
+            for (DocumentFile file : source.listFiles()) {
+                String name = file.getName();
+                if (name == null) return false;
+                if (file.isDirectory()) {
+                    DocumentFile newDir = dest.createDirectory(name);
+                    if (newDir == null || !copyDirectory(file, newDir)) return false;
+                    continue;
                 }
-            } else {
-                try {
-                    ContentResolver resolver = context.getContentResolver();
-                    InputStream inputStream = resolver.openInputStream(file.getUri());
-                    DocumentFile newFile = dest.createFile(getMimeType(file.getName()), file.getName());
-                    if (newFile != null) {
-                        OutputStream outputStream = resolver.openOutputStream(newFile.getUri());
-                        if (inputStream != null && outputStream != null) {
-                            byte[] buffer = new byte[8192];
-                            int length;
-                            while ((length = inputStream.read(buffer)) > 0) {
-                                outputStream.write(buffer, 0, length);
-                            }
-                            inputStream.close();
-                            outputStream.close();
-                        }
+
+                DocumentFile newFile = dest.createFile(getMimeType(name), name);
+                if (newFile == null) return false;
+                ContentResolver resolver = context.getContentResolver();
+                try (InputStream input = resolver.openInputStream(file.getUri());
+                     OutputStream output = resolver.openOutputStream(newFile.getUri(), "wt")) {
+                    if (input == null || output == null) {
+                        newFile.delete();
+                        return false;
                     }
-                } catch (Exception e) {
-                    e.printStackTrace();
+                    byte[] buffer = new byte[8192];
+                    int length;
+                    while ((length = input.read(buffer)) != -1) {
+                        output.write(buffer, 0, length);
+                    }
                 }
             }
+            return true;
+        } catch (Exception e) {
+            return false;
         }
     }
 

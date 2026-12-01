@@ -49,6 +49,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
     private ScrollView scrollOutput;
     private LinearLayout layoutTestResults;
     private View layoutProblem, layoutCode, layoutOutput;
+    private View layoutComplexity;
 
     // Data
     private DSAProblem problem;
@@ -59,6 +60,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
     private String problemId;
     private DsaProblemSpec problemSpec;
     private boolean isExecuting;
+    private boolean showComplexityPreference = true;
     private android.content.SharedPreferences codeDrafts;
 
     // Language configurations
@@ -126,10 +128,11 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
         tvMethodSignature = findViewById(R.id.tvMethodSignature);
         tvTimeComplexity = findViewById(R.id.tvTimeComplexity);
         tvSpaceComplexity = findViewById(R.id.tvSpaceComplexity);
-        boolean showComplexity = AccountPreferences.get(this, "dsa_local_settings")
+        showComplexityPreference = AccountPreferences.get(this, "dsa_local_settings")
                 .getBoolean("show_complexity", true);
         if (tvTimeComplexity != null && tvTimeComplexity.getParent() instanceof View) {
-            ((View) tvTimeComplexity.getParent()).setVisibility(showComplexity ? View.VISIBLE : View.GONE);
+            layoutComplexity = (View) tvTimeComplexity.getParent();
+            layoutComplexity.setVisibility(showComplexityPreference ? View.VISIBLE : View.GONE);
         }
         tabLayout = findViewById(R.id.tabLayout);
         codeEditor = findViewById(R.id.codeEditor);
@@ -1390,16 +1393,32 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
                         layoutProblem.setVisibility(View.VISIBLE);
                         layoutCode.setVisibility(View.GONE);
                         layoutOutput.setVisibility(View.GONE);
+                        tvMethodSignature.setVisibility(View.VISIBLE);
+                        if (layoutComplexity != null) {
+                            layoutComplexity.setVisibility(showComplexityPreference ? View.VISIBLE : View.GONE);
+                        }
+                        codeEditor.hideKeyboard();
                         break;
                     case 1: // Code
                         layoutProblem.setVisibility(View.GONE);
                         layoutCode.setVisibility(View.VISIBLE);
                         layoutOutput.setVisibility(View.GONE);
+                        // Give the editor more room while coding; the language selector and
+                        // problem title already provide the context shown in this compact mode.
+                        tvMethodSignature.setVisibility(View.GONE);
+                        if (layoutComplexity != null) layoutComplexity.setVisibility(View.GONE);
+                        codeEditor.post(() -> {
+                            codeEditor.requestFocus();
+                            codeEditor.showKeyboard();
+                        });
                         break;
                     case 2: // Output
                         layoutProblem.setVisibility(View.GONE);
                         layoutCode.setVisibility(View.GONE);
                         layoutOutput.setVisibility(View.VISIBLE);
+                        tvMethodSignature.setVisibility(View.GONE);
+                        if (layoutComplexity != null) layoutComplexity.setVisibility(View.GONE);
+                        codeEditor.hideKeyboard();
                         break;
                 }
             }

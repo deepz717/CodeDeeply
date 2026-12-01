@@ -10,6 +10,7 @@ import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
+import android.text.InputType;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -107,12 +108,19 @@ public class CodeEditorView extends LinearLayout {
         codeEditor.setPadding(16, 16, 16, 16);
         codeEditor.setBackgroundColor(backgroundColor);
         codeEditor.setGravity(Gravity.TOP | Gravity.START);
-        codeEditor.setHorizontallyScrolling(true);
+        // Wrap long lines on phones so the insertion point and code stay visible.
+        codeEditor.setHorizontallyScrolling(false);
         codeEditor.setSingleLine(false);
+        codeEditor.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         codeEditor.setLines(10);
         codeEditor.setMinLines(10);
         codeEditor.setMaxLines(100);
-        codeEditor.setTextIsSelectable(true);
+        // Text selection mode can replace the editor's input behavior on some Android versions.
+        codeEditor.setTextIsSelectable(false);
+        codeEditor.setFocusable(true);
+        codeEditor.setFocusableInTouchMode(true);
         codeEditor.setCursorVisible(true);
         codeEditor.setVerticalScrollBarEnabled(true);
 

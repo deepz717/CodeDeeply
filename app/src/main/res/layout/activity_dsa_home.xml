@@ -157,24 +157,20 @@
 
                     <!-- Small branded header keeps the progress card purposeful without
                          pushing the useful progress details below the fold. -->
-                    <FrameLayout
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
                         android:layout_margin="-20dp"
                         android:layout_marginBottom="0dp"
-                        android:background="@drawable/card_gradient_overlay">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical|start"
-                            android:paddingStart="20dp"
-                            android:text="YOUR DSA JOURNEY"
-                            android:textColor="@android:color/white"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            android:letterSpacing="0.08" />
-                    </FrameLayout>
+                        android:background="@drawable/card_gradient_overlay"
+                        android:gravity="center_vertical"
+                        android:paddingStart="20dp"
+                        android:text="YOUR DSA JOURNEY"
+                        android:textColor="@android:color/white"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.08"
+                        android:elevation="2dp" />
 
                     <RelativeLayout
                         android:layout_width="match_parent"
