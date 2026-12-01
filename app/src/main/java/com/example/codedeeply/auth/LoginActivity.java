@@ -17,11 +17,12 @@ import androidx.credentials.CredentialManagerCallback;
 import androidx.credentials.CustomCredential;
 import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.NoCredentialException;
 import androidx.core.content.ContextCompat;
 
 import com.example.codedeeply.R;
 import com.example.codedeeply.navigation.AppNavigator;
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
@@ -101,13 +102,10 @@ public class LoginActivity extends AppCompatActivity {
 
         setLoading(true);
         try {
-            GetGoogleIdOption googleIdOption = new GetGoogleIdOption.Builder()
-                    .setServerClientId(webClientId)
-                    .setFilterByAuthorizedAccounts(false)
-                    .setAutoSelectEnabled(false)
-                    .build();
+            GetSignInWithGoogleOption googleSignInOption =
+                    new GetSignInWithGoogleOption.Builder(webClientId).build();
             GetCredentialRequest request = new GetCredentialRequest.Builder()
-                    .addCredentialOption(googleIdOption)
+                    .addCredentialOption(googleSignInOption)
                     .build();
 
             CredentialManager credentialManager = CredentialManager.create(getApplicationContext());
@@ -123,10 +121,13 @@ public class LoginActivity extends AppCompatActivity {
                         @Override
                         public void onError(GetCredentialException error) {
                             setLoading(false);
-                            if (!(error instanceof androidx.credentials.exceptions.GetCredentialCancellationException)) {
-                                Log.w(TAG, "Google credential selection failed", error);
-                                showMessage(getString(R.string.google_sign_in_failed));
+                            if (error instanceof androidx.credentials.exceptions.GetCredentialCancellationException) return;
+                            if (error instanceof NoCredentialException) {
+                                showMessage(getString(R.string.google_sign_in_no_account));
+                                return;
                             }
+                            Log.w(TAG, "Google credential selection failed", error);
+                            showMessage(getString(R.string.google_sign_in_failed));
                         }
                     });
         } catch (RuntimeException error) {
