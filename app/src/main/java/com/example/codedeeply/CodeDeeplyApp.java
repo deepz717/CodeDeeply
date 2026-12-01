@@ -2,13 +2,16 @@ package com.example.codedeeply;
 
 import android.app.Application;
 import androidx.appcompat.app.AppCompatDelegate;
+import com.example.codedeeply.util.AccountDataSync;
+import com.example.codedeeply.util.AccountPreferences;
 import com.google.firebase.FirebaseApp;
 
 public class CodeDeeplyApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        String theme = getSharedPreferences("dsa_local_settings", MODE_PRIVATE)
+        FirebaseApp.initializeApp(this);
+        String theme = AccountPreferences.get(this, "dsa_local_settings")
                 .getString("theme", "System Default");
         if ("Dark".equalsIgnoreCase(theme)) {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
@@ -17,7 +20,6 @@ public class CodeDeeplyApp extends Application {
         } else {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
         }
-        // Initialize Firebase
-        FirebaseApp.initializeApp(this);
+        AccountDataSync.initialize(this);
     }
 }

@@ -18,6 +18,8 @@ import com.example.codedeeply.auth.LoginActivity;
 import com.example.codedeeply.dsa.DSAHomeActivity;
 import com.example.codedeeply.model.Language;
 import com.example.codedeeply.navigation.AppNavigator;
+import com.example.codedeeply.util.AccountDataSync;
+import com.example.codedeeply.util.AccountPreferences;
 import com.example.codedeeply.tutorial.TutorialActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseAuth;
@@ -55,6 +57,12 @@ public class HomeActivity extends AppCompatActivity {
         setupSwipeRefresh();
         setupBottomNavigation();
         updateStats();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        AccountDataSync.syncNow(this);
     }
 
     private void initializeViews() {
@@ -239,7 +247,7 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private void openCompiler() {
-        String language = getSharedPreferences("dsa_local_settings", MODE_PRIVATE)
+        String language = AccountPreferences.get(this, "dsa_local_settings")
                 .getString("default_language", "Java");
         AppNavigator.openCompiler(this, language.toLowerCase(Locale.ROOT), null);
     }

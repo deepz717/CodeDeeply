@@ -14,6 +14,7 @@ import com.example.codedeeply.R;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.example.codedeeply.util.AccountPreferences;
 import com.google.firebase.firestore.QuerySnapshot;
 import com.google.firebase.firestore.SetOptions;
 import org.json.JSONArray;
@@ -243,7 +244,7 @@ public class DSASettingsActivity extends AppCompatActivity {
     }
 
     private void loadDefaultSettings() {
-        android.content.SharedPreferences local = getSharedPreferences("dsa_local_settings", MODE_PRIVATE);
+        android.content.SharedPreferences local = AccountPreferences.get(this, "dsa_local_settings");
         applyingSettings = true;
         String theme = local.getString("theme", "System Default");
         setSpinnerSelection(spinnerTheme, theme);
@@ -278,7 +279,7 @@ public class DSASettingsActivity extends AppCompatActivity {
     }
 
     private void storeLocalSetting(String key, Object value) {
-        android.content.SharedPreferences.Editor local = getSharedPreferences("dsa_local_settings", MODE_PRIVATE).edit();
+        android.content.SharedPreferences.Editor local = AccountPreferences.get(this, "dsa_local_settings").edit();
         if (value instanceof Boolean) local.putBoolean(key, (Boolean) value);
         else local.putString(key, String.valueOf(value));
         local.apply();
@@ -289,7 +290,7 @@ public class DSASettingsActivity extends AppCompatActivity {
         int mode = "dark".equals(normalized) ? AppCompatDelegate.MODE_NIGHT_YES
                 : "light".equals(normalized) ? AppCompatDelegate.MODE_NIGHT_NO
                 : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
-        getSharedPreferences("dsa_local_settings", MODE_PRIVATE).edit().putString("theme", theme).apply();
+        AccountPreferences.get(this, "dsa_local_settings").edit().putString("theme", theme).apply();
         AppCompatDelegate.setDefaultNightMode(mode);
     }
 

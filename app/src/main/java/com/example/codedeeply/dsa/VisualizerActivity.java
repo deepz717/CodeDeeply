@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AlertDialog;
 import com.example.codedeeply.R;
 import com.example.codedeeply.navigation.AppNavigator;
+import com.example.codedeeply.util.AccountPreferences;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.slider.Slider;
 import java.util.*;
@@ -2262,7 +2263,7 @@ public class VisualizerActivity extends AppCompatActivity {
     }
 
     private void startAnimation() {
-        if (!getSharedPreferences("dsa_local_settings", MODE_PRIVATE).getBoolean("enable_animations", true)) {
+        if (!AccountPreferences.get(this, "dsa_local_settings").getBoolean("enable_animations", true)) {
             currentStep = Math.max(0, animationSteps.size() - 1);
             updateVisualization();
             updateStepInfo();

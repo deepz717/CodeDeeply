@@ -20,6 +20,7 @@ import com.example.codedeeply.dsa.data.StriverA2ZDatabase;
 import com.example.codedeeply.dsa.execution.DsaProblemSpec;
 import com.example.codedeeply.dsa.execution.DsaProgressStore;
 import com.example.codedeeply.dsa.execution.DsaStarterCode;
+import com.example.codedeeply.util.AccountPreferences;
 import com.example.codedeeply.dsa.models.DSAProblem;
 import com.example.codedeeply.editor.CodeEditorView;
 import com.google.android.material.button.MaterialButton;
@@ -107,7 +108,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
 
         db = FirebaseFirestore.getInstance();
         auth = FirebaseAuth.getInstance();
-        codeDrafts = getSharedPreferences("dsa_code_drafts", MODE_PRIVATE);
+        codeDrafts = AccountPreferences.get(this, "dsa_code_drafts");
 
         initializeViews();
         setupToolbar();
@@ -125,7 +126,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
         tvMethodSignature = findViewById(R.id.tvMethodSignature);
         tvTimeComplexity = findViewById(R.id.tvTimeComplexity);
         tvSpaceComplexity = findViewById(R.id.tvSpaceComplexity);
-        boolean showComplexity = getSharedPreferences("dsa_local_settings", MODE_PRIVATE)
+        boolean showComplexity = AccountPreferences.get(this, "dsa_local_settings")
                 .getBoolean("show_complexity", true);
         if (tvTimeComplexity != null && tvTimeComplexity.getParent() instanceof View) {
             ((View) tvTimeComplexity.getParent()).setVisibility(showComplexity ? View.VISIBLE : View.GONE);
@@ -418,7 +419,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
                 tvTimeComplexity.setText("Time: " + optimalSolution.getTimeComplexity());
                 tvSpaceComplexity.setText("Space: " + optimalSolution.getSpaceComplexity());
                 ((View) tvTimeComplexity.getParent()).setVisibility(
-                        getSharedPreferences("dsa_local_settings", MODE_PRIVATE)
+                        AccountPreferences.get(DSASpecificCompilerActivity.this, "dsa_local_settings")
                                 .getBoolean("show_complexity", true) ? View.VISIBLE : View.GONE);
             }
         } else if (tvTimeComplexity.getParent() instanceof View) {
@@ -1357,7 +1358,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
             android.R.layout.simple_spinner_item, languages);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerLanguage.setAdapter(adapter);
-        String preferredLanguage = getSharedPreferences("dsa_local_settings", MODE_PRIVATE)
+        String preferredLanguage = AccountPreferences.get(this, "dsa_local_settings")
                 .getString("default_language", "Java");
         for (int i = 0; i < languages.length; i++) {
             if (languages[i].equalsIgnoreCase(preferredLanguage)) {
@@ -1454,7 +1455,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
     private void applyEditorPreferences() {
         if (codeEditor == null) return;
         android.content.SharedPreferences preferences =
-                getSharedPreferences("dsa_local_settings", MODE_PRIVATE);
+                AccountPreferences.get(this, "dsa_local_settings");
         String theme = preferences.getString("theme", "System Default");
         boolean systemIsDark = (getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
@@ -1909,7 +1910,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
         tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
-                String language = tab.getText().toString().toLowerCase();
+                String language = normalizeLanguage(tab.getText().toString());
                 showSolutionInView(language, frameLayout);
             }
 
@@ -1923,10 +1924,16 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
 
     private void showSolutionInView(String language, FrameLayout frameLayout) {
         TextView textView = new TextView(this);
-        String solution = getSolutionPreviewForLanguage(language);
+        String normalizedLanguage = normalizeLanguage(language);
+        String solution;
+        try {
+            solution = getSolutionPreviewForLanguage(normalizedLanguage);
+        } catch (IllegalArgumentException | IllegalStateException error) {
+            solution = null;
+        }
         textView.setText(solution == null
                 ? "No reference implementation is available for this problem yet.\n\n"
-                    + "Write a complete " + language + " program that reads the input format shown in the Problem tab, "
+                    + "Write a complete " + normalizedLanguage + " program that reads the input format shown in the Problem tab, "
                     + "prints the required output, then use Run to try your input and Submit to check the bundled cases."
                 : solution);
         textView.setTextSize(12);
@@ -1942,10 +1949,11 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
     }
 
     private String getSolutionPreviewForLanguage(String language) {
+        String normalizedLanguage = normalizeLanguage(language);
         if (problemSpec != null) {
-            return DsaStarterCode.getPrograms(this, language).get(problemId);
+            return DsaStarterCode.getPrograms(this, normalizedLanguage).get(problemId);
         }
-        return getSolutionForLanguage(language);
+        return getSolutionForLanguage(normalizedLanguage);
     }
 
     private String getSelectedSolutionLanguage(TabLayout tabLayout) {
@@ -2186,7 +2194,8 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
             } else {
                 Map<String, Object> data = new HashMap<>();
                 data.put("problemId", problemId);
-                data.put("topicId", problem == null ? "" : problem.getTopicId());
+                data.put("topicId", problem == null || problem.getTopicId() == null
+                        ? "" : problem.getTopicId());
                 data.put("title", problem == null ? problemId : problem.getTitle());
                 data.put("bookmarked", true);
                 data.put("timestamp", new Date());

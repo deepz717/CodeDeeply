@@ -1,0 +1,184 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function owns(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function hasOnly(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function validProfile(data) {
+      return hasOnly(data, ['name', 'email', 'createdAt', 'progress'])
+        && data.keys().hasAll(['name', 'email', 'createdAt', 'progress'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 254
+        && request.auth.token.email is string
+        && data.email == request.auth.token.email
+        && data.createdAt is timestamp
+        && data.progress is map && data.progress.size() <= 100;
+    }
+
+    function validAppState(data) {
+      return hasOnly(data, ['values', 'updatedAt'])
+        && data.keys().hasAll(['values', 'updatedAt'])
+        && data.values is map && data.values.size() <= 256
+        && data.updatedAt is timestamp;
+    }
+
+    function validCodeDraft(data) {
+      return hasOnly(data, ['key', 'code', 'updatedAt'])
+        && data.keys().hasAll(['key', 'code', 'updatedAt'])
+        && data.key is string && data.key.size() > 0 && data.key.size() <= 200
+        && data.code is string && data.code.size() <= 150000
+        && data.updatedAt is timestamp;
+    }
+
+    function validProgress(data) {
+      return hasOnly(data, ['problemId', 'topicId', 'title', 'solved', 'updatedAt', 'language'])
+        && data.keys().hasAll(['problemId', 'topicId', 'title', 'solved', 'updatedAt', 'language'])
+        && data.problemId is string && data.problemId.size() > 0 && data.problemId.size() <= 180
+        && data.topicId is string && data.topicId.size() <= 120
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.solved is bool
+        && data.updatedAt is timestamp
+        && data.language is string && data.language.size() <= 32;
+    }
+
+    function validSubmission(data) {
+      return hasOnly(data, ['problemId', 'solved', 'timestamp', 'language', 'code'])
+        && data.keys().hasAll(['problemId', 'solved', 'timestamp', 'language', 'code'])
+        && data.problemId is string && data.problemId.size() > 0 && data.problemId.size() <= 180
+        && data.solved is bool
+        && data.timestamp is timestamp
+        && data.language is string && data.language.size() > 0 && data.language.size() <= 32
+        && data.code is string && data.code.size() <= 150000;
+    }
+
+    function validBookmark(data) {
+      return hasOnly(data, ['topicId', 'problemId', 'title', 'bookmarked', 'timestamp'])
+        && data.keys().hasAll(['topicId', 'title', 'bookmarked', 'timestamp'])
+        && data.topicId is string && data.topicId.size() <= 120
+        && (!('problemId' in data) || (data.problemId is string && data.problemId.size() <= 180))
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.bookmarked is bool && data.bookmarked == true
+        && data.timestamp is timestamp;
+    }
+
+    function validNote(data) {
+      return hasOnly(data, ['note', 'problemId', 'updatedAt'])
+        && data.keys().hasAll(['note', 'problemId', 'updatedAt'])
+        && data.note is string && data.note.size() <= 10000
+        && data.problemId is string && data.problemId.size() > 0 && data.problemId.size() <= 180
+        && data.updatedAt is timestamp;
+    }
+
+    function validSettings(data) {
+      return hasOnly(data, [
+          'theme', 'dark_mode', 'font_size', 'auto_save', 'default_language',
+          'show_complexity', 'enable_animations'
+        ])
+        && (!('theme' in data) || (data.theme is string && data.theme in ['System Default', 'Light', 'Dark']))
+        && (!('dark_mode' in data) || data.dark_mode is bool)
+        && (!('font_size' in data) || (data.font_size is string && data.font_size in ['Small', 'Medium', 'Large', 'Extra Large']))
+        && (!('auto_save' in data) || data.auto_save is bool)
+        && (!('default_language' in data) || (data.default_language is string && data.default_language in ['Java', 'Python', 'C++', 'JavaScript', 'Kotlin']))
+        && (!('show_complexity' in data) || data.show_complexity is bool)
+        && (!('enable_animations' in data) || data.enable_animations is bool);
+    }
+
+    function validQuizResult(data) {
+      return hasOnly(data, ['language', 'score', 'total', 'completedAt'])
+        && data.keys().hasAll(['language', 'score', 'total', 'completedAt'])
+        && data.language is string && data.language.size() > 0 && data.language.size() <= 40
+        && data.score is int && data.score >= 0 && data.score <= 1000
+        && data.total is int && data.total > 0 && data.total <= 1000
+        && data.score <= data.total
+        && data.completedAt is timestamp;
+    }
+
+    // DSA catalog data is shared, read-only content. All client writes are denied.
+    match /dsa_topics/{topicId} {
+      allow get, list: if signedIn();
+      allow write: if false;
+    }
+
+    match /dsa_problems/{problemId} {
+      allow get, list: if signedIn();
+      allow write: if false;
+    }
+
+    // A user can only read or change their own profile and private learning data.
+    match /users/{uid} {
+      allow get: if owns(uid);
+      allow list: if false;
+      allow create: if owns(uid) && validProfile(request.resource.data);
+      allow update: if owns(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+
+      match /app_state/{stateId} {
+        allow read: if owns(uid);
+        allow create, update: if owns(uid) && validAppState(request.resource.data);
+        allow delete: if owns(uid);
+      }
+
+      match /dsa_code_drafts/{draftId} {
+        allow read: if owns(uid);
+        allow create, update: if owns(uid) && validCodeDraft(request.resource.data);
+        allow delete: if owns(uid);
+      }
+
+      match /dsa_progress/{problemId} {
+        allow read: if owns(uid);
+        allow create, update: if owns(uid) && validProgress(request.resource.data);
+        allow delete: if owns(uid);
+      }
+
+      match /dsa_submissions/{submissionId} {
+        allow read: if owns(uid);
+        allow create, update: if owns(uid) && validSubmission(request.resource.data);
+        allow delete: if owns(uid);
+      }
+
+      match /bookmarks/{bookmarkId} {
+        allow read: if owns(uid);
+        allow create, update: if owns(uid) && validBookmark(request.resource.data);
+        allow delete: if owns(uid);
+      }
+
+      match /problem_notes/{problemId} {
+        allow read: if owns(uid);
+        allow create, update: if owns(uid) && validNote(request.resource.data);
+        allow delete: if owns(uid);
+      }
+
+      match /settings/{settingsId} {
+        allow read: if owns(uid) && settingsId == 'dsa_settings';
+        allow create, update: if owns(uid)
+          && settingsId == 'dsa_settings'
+          && validSettings(request.resource.data);
+        allow delete: if owns(uid) && settingsId == 'dsa_settings';
+      }
+
+      match /quiz_results/{resultId} {
+        allow read: if owns(uid);
+        allow create: if owns(uid) && validQuizResult(request.resource.data);
+        allow update: if false;
+        allow delete: if owns(uid);
+      }
+    }
+
+    // Deny every collection not explicitly listed above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

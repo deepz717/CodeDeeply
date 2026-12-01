@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.codedeeply.R;
 import com.example.codedeeply.dsa.execution.DsaProgressStore;
 import com.example.codedeeply.dsa.models.DSAProblem;
+import com.example.codedeeply.util.AccountPreferences;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import java.util.ArrayList;
@@ -49,7 +50,7 @@ public class DSAProblemAdapter extends RecyclerView.Adapter<DSAProblemAdapter.Pr
 
         // Initialize shared preferences for storing progress
         if (progressPrefs == null) {
-            progressPrefs = parent.getContext().getSharedPreferences("dsa_progress", Context.MODE_PRIVATE);
+            progressPrefs = AccountPreferences.get(parent.getContext(), "dsa_progress");
         }
 
         return new ProblemViewHolder(view);
@@ -151,7 +152,7 @@ public class DSAProblemAdapter extends RecyclerView.Adapter<DSAProblemAdapter.Pr
             super(itemView);
 
             context = itemView.getContext();
-            progressPrefs = context.getSharedPreferences("dsa_progress", Context.MODE_PRIVATE);
+            progressPrefs = AccountPreferences.get(context, "dsa_progress");
 
             cardView = itemView.findViewById(R.id.cardView);
             tvProblemNumber = itemView.findViewById(R.id.tvProblemNumber);

@@ -17,6 +17,7 @@ import android.webkit.WebViewClient;
 import android.widget.*;
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.codedeeply.R;
+import com.example.codedeeply.util.AccountPreferences;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.gson.Gson;
 import retrofit2.Call;
@@ -175,7 +176,7 @@ public class CompilerActivity extends AppCompatActivity {
         // Set language-specific template
         setCodeTemplate();
 
-        android.content.SharedPreferences preferences = getSharedPreferences("dsa_local_settings", MODE_PRIVATE);
+        android.content.SharedPreferences preferences = AccountPreferences.get(this, "dsa_local_settings");
         if (preferences.getBoolean("auto_save", true)) {
             String draft = preferences.getString("draft_" + currentLanguage.toLowerCase(Locale.ROOT), null);
             if (draft != null) codeEditText.setText(draft);
@@ -198,7 +199,7 @@ public class CompilerActivity extends AppCompatActivity {
 
             @Override
             public void afterTextChanged(Editable s) {
-                android.content.SharedPreferences preferences = getSharedPreferences("dsa_local_settings", MODE_PRIVATE);
+                android.content.SharedPreferences preferences = AccountPreferences.get(CompilerActivity.this, "dsa_local_settings");
                 if (preferences.getBoolean("auto_save", true)) {
                     preferences.edit().putString("draft_" + currentLanguage.toLowerCase(Locale.ROOT), s.toString()).apply();
                 }

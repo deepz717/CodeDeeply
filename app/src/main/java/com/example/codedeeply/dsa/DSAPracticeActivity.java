@@ -2,6 +2,9 @@ package com.example.codedeeply.dsa;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.MenuItem;
 import android.view.View;
@@ -31,6 +34,11 @@ public class DSAPracticeActivity extends AppCompatActivity
     // FIX: Changed from TextView to LinearLayout
     private LinearLayout tvEmpty;  // ← Changed here
     private TextView tvStats;      // ← This stays as TextView
+    private TextView tvTimer;
+    private com.google.android.material.button.MaterialButton btnStartPractice;
+    private com.google.android.material.button.MaterialButton btnPausePractice;
+    private com.google.android.material.button.MaterialButton btnRandomProblem;
+    private com.google.android.material.button.MaterialButton btnStopPractice;
 
     private ChipGroup chipGroupTopics, chipGroupDifficulty;
     private Spinner spinnerSort;
@@ -49,6 +57,19 @@ public class DSAPracticeActivity extends AppCompatActivity
     private final Set<String> selectedTopics = new HashSet<>();
     private final Set<String> selectedDifficulties = new HashSet<>();
     private String currentSort = "difficulty";
+    private final Handler practiceTimerHandler = new Handler(Looper.getMainLooper());
+    private long elapsedPracticeMillis;
+    private long practiceStartedAtMillis;
+    private boolean practiceStarted;
+    private boolean practiceRunning;
+    private final Runnable practiceTimerTick = new Runnable() {
+        @Override
+        public void run() {
+            if (!practiceRunning || isFinishing()) return;
+            updatePracticeTimer();
+            practiceTimerHandler.postDelayed(this, 250);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,6 +78,7 @@ public class DSAPracticeActivity extends AppCompatActivity
 
         initFirebaseSafe();
         initViews();
+        setupPracticeControls();
         setupToolbar();
         setupRecycler();
         setupFilters();
@@ -81,10 +103,95 @@ public class DSAPracticeActivity extends AppCompatActivity
         // FIX: Now this works because tvEmpty is LinearLayout in both XML and Java
         tvEmpty = findViewById(R.id.tvEmpty);  // ← Now works correctly
         tvStats = findViewById(R.id.tvStats);   // ← TextView
+        tvTimer = findViewById(R.id.tvTimer);
+        btnStartPractice = findViewById(R.id.btnStartPractice);
+        btnPausePractice = findViewById(R.id.btnPausePractice);
+        btnRandomProblem = findViewById(R.id.btnRandomProblem);
+        btnStopPractice = findViewById(R.id.btnStopPractice);
 
         chipGroupTopics = findViewById(R.id.chipGroupTopics);
         chipGroupDifficulty = findViewById(R.id.chipGroupDifficulty);
         spinnerSort = findViewById(R.id.spinnerSort);
+    }
+
+    private void setupPracticeControls() {
+        btnStartPractice.setOnClickListener(v -> startPracticeSession());
+        btnPausePractice.setOnClickListener(v -> togglePracticePause());
+        btnStopPractice.setOnClickListener(v -> stopPracticeSession());
+        btnRandomProblem.setOnClickListener(v -> openRandomProblem());
+
+        btnPausePractice.setEnabled(false);
+        btnStopPractice.setEnabled(false);
+        btnPausePractice.setText("Pause");
+    }
+
+    private void startPracticeSession() {
+        if (practiceStarted) return;
+        practiceStarted = true;
+        practiceRunning = true;
+        practiceStartedAtMillis = SystemClock.elapsedRealtime();
+        btnStartPractice.setEnabled(false);
+        btnPausePractice.setEnabled(true);
+        btnStopPractice.setEnabled(true);
+        btnPausePractice.setText("Pause");
+        practiceTimerHandler.removeCallbacks(practiceTimerTick);
+        practiceTimerHandler.post(practiceTimerTick);
+    }
+
+    private void togglePracticePause() {
+        if (!practiceStarted) return;
+        if (practiceRunning) {
+            elapsedPracticeMillis += SystemClock.elapsedRealtime() - practiceStartedAtMillis;
+            practiceRunning = false;
+            practiceTimerHandler.removeCallbacks(practiceTimerTick);
+            updatePracticeTimer();
+            btnPausePractice.setText("Resume");
+        } else {
+            practiceRunning = true;
+            practiceStartedAtMillis = SystemClock.elapsedRealtime();
+            btnPausePractice.setText("Pause");
+            practiceTimerHandler.post(practiceTimerTick);
+        }
+    }
+
+    private void stopPracticeSession() {
+        if (!practiceStarted) return;
+        long completedMillis = elapsedPracticeMillis;
+        if (practiceRunning) completedMillis += SystemClock.elapsedRealtime() - practiceStartedAtMillis;
+        practiceTimerHandler.removeCallbacks(practiceTimerTick);
+        practiceStarted = false;
+        practiceRunning = false;
+        elapsedPracticeMillis = 0L;
+        updatePracticeTimer();
+        btnStartPractice.setEnabled(true);
+        btnPausePractice.setEnabled(false);
+        btnPausePractice.setText("Pause");
+        btnStopPractice.setEnabled(false);
+        long seconds = completedMillis / 1000L;
+        Toast.makeText(this, String.format(Locale.getDefault(),
+                "Practice stopped · %02d:%02d", seconds / 60, seconds % 60), Toast.LENGTH_SHORT).show();
+    }
+
+    private void updatePracticeTimer() {
+        long elapsedMillis = elapsedPracticeMillis;
+        if (practiceRunning) elapsedMillis += SystemClock.elapsedRealtime() - practiceStartedAtMillis;
+        long seconds = elapsedMillis / 1000L;
+        tvTimer.setText(String.format(Locale.getDefault(), "%02d:%02d", seconds / 60, seconds % 60));
+    }
+
+    private void openRandomProblem() {
+        if (filteredProblems.isEmpty()) {
+            Toast.makeText(this, "No problems match the selected filters", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        DSAProblem randomProblem = filteredProblems.get(new Random().nextInt(filteredProblems.size()));
+        open(randomProblem);
+    }
+
+    @Override
+    protected void onDestroy() {
+        practiceTimerHandler.removeCallbacks(practiceTimerTick);
+        super.onDestroy();
     }
 
     private void setupToolbar() {

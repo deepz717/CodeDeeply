@@ -19,6 +19,7 @@ import com.example.codedeeply.R;
 import com.example.codedeeply.dsa.adapters.DSATopicAdapter;
 import com.example.codedeeply.dsa.data.StriverA2ZDatabase;
 import com.example.codedeeply.dsa.execution.DsaProgressStore;
+import com.example.codedeeply.util.AccountPreferences;
 import com.example.codedeeply.dsa.models.DSATopic;
 import com.example.codedeeply.navigation.AppNavigator;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -224,14 +225,14 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
 
     private void loadStreak() {
         if (tvStreak != null) {
-            SharedPreferences prefs = getSharedPreferences("dsa_prefs", MODE_PRIVATE);
+            SharedPreferences prefs = AccountPreferences.get(this, "dsa_prefs");
             int streak = prefs.getInt("streak", 0);
             tvStreak.setText(streak == 1 ? "1 day" : streak + " days");
         }
     }
 
     private void updateStreak() {
-        SharedPreferences prefs = getSharedPreferences("dsa_prefs", MODE_PRIVATE);
+        SharedPreferences prefs = AccountPreferences.get(this, "dsa_prefs");
         String lastPractice = prefs.getString("last_practice", "");
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
 

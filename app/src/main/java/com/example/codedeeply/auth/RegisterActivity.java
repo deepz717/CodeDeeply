@@ -103,7 +103,7 @@ public class RegisterActivity extends AppCompatActivity {
 
     private void attemptRegistration() {
         String name = nameEditText.getText().toString().trim();
-        String email = emailEditText.getText().toString().trim();
+        String email = emailEditText.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
         String password = passwordEditText.getText().toString().trim();
 
         if (!validateInputs(name, email, password)) {

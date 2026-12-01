@@ -8,6 +8,7 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.codedeeply.R;
+import com.example.codedeeply.util.AccountPreferences;
 import com.example.codedeeply.model.Language;
 import java.util.*;
 
@@ -33,7 +34,7 @@ public class LanguageAdapter extends RecyclerView.Adapter<LanguageAdapter.Langua
     public LanguageViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext())
             .inflate(R.layout.item_language_card, parent, false);
-        if (favorites == null) favorites = parent.getContext().getSharedPreferences("language_favorites", android.content.Context.MODE_PRIVATE);
+        if (favorites == null) favorites = AccountPreferences.get(parent.getContext(), "language_favorites");
         return new LanguageViewHolder(view);
     }
 

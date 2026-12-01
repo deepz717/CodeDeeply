@@ -8,6 +8,7 @@ import android.content.SharedPreferences;
 import com.example.codedeeply.R;
 import com.example.codedeeply.auth.LoginActivity;
 import com.example.codedeeply.compiler.CompilerActivity;
+import com.example.codedeeply.util.AccountPreferences;
 import com.example.codedeeply.dsa.DSAHomeActivity;
 import com.example.codedeeply.dsa.DSAPracticeActivity;
 import com.example.codedeeply.dsa.DSASpecificCompilerActivity;
@@ -67,7 +68,7 @@ public final class AppNavigator {
             intent = new Intent(activity, WebBuilderActivity.class);
         } else if (destinationId == R.id.nav_practice) {
             intent = new Intent(activity, CompilerActivity.class);
-            SharedPreferences settings = activity.getSharedPreferences("dsa_local_settings", Context.MODE_PRIVATE);
+            SharedPreferences settings = AccountPreferences.get(activity, "dsa_local_settings");
             intent.putExtra(EXTRA_LANGUAGE, settings.getString("default_language", "Java"));
         } else if (destinationId == R.id.nav_quiz) {
             intent = new Intent(activity, QuizActivity.class);

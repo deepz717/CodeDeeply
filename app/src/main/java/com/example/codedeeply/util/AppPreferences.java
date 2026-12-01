@@ -2,7 +2,6 @@ package com.example.codedeeply.util;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.preference.PreferenceManager;
 
 public class AppPreferences {
 
@@ -10,13 +9,13 @@ public class AppPreferences {
     private SharedPreferences preferences;
 
     private AppPreferences(Context context) {
-        preferences = PreferenceManager.getDefaultSharedPreferences(context);
+        preferences = AccountPreferences.get(context, "app_preferences");
     }
 
     public static synchronized AppPreferences getInstance(Context context) {
-        if (instance == null) {
-            instance = new AppPreferences(context.getApplicationContext());
-        }
+        // Resolve the active UID on every access so signing out and switching
+        // accounts cannot keep a stale preferences object alive.
+        instance = new AppPreferences(context.getApplicationContext());
         return instance;
     }
 
