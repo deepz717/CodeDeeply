@@ -71,6 +71,7 @@ public class HomeActivity extends AppCompatActivity {
         ivProfile.setOnClickListener(v -> showProfile());
 
         findViewById(R.id.btnStartLearning).setOnClickListener(v -> openCompiler());
+        findViewById(R.id.btnOpenProjects).setOnClickListener(v -> AppNavigator.openWebBuilder(this));
         findViewById(R.id.btnExploreDsa).setOnClickListener(v -> AppNavigator.openDsaHome(this));
     }
 

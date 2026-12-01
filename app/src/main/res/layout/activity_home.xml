@@ -174,12 +174,39 @@
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:layout_weight="1"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="4dp"
                 android:text="Start coding"
                 android:textAllCaps="false"
+                android:textSize="11sp"
+                android:paddingHorizontal="4dp"
+                android:insetLeft="0dp"
+                android:insetRight="0dp"
                 app:cornerRadius="14dp"
                 app:icon="@drawable/ic_play"
-                app:iconGravity="textStart" />
+                app:iconGravity="textStart"
+                app:iconPadding="4dp"
+                app:iconSize="16dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOpenProjects"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="4dp"
+                android:text="Projects"
+                android:textAllCaps="false"
+                android:textColor="@color/primary"
+                android:textSize="11sp"
+                android:paddingHorizontal="4dp"
+                android:insetLeft="0dp"
+                android:insetRight="0dp"
+                app:cornerRadius="14dp"
+                app:icon="@drawable/ic_projects"
+                app:iconGravity="textStart"
+                app:iconPadding="4dp"
+                app:iconSize="16dp"
+                app:strokeColor="@color/divider" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnExploreDsa"
@@ -187,11 +214,19 @@
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:layout_weight="1"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="4dp"
                 android:text="Explore DSA"
                 android:textAllCaps="false"
                 android:textColor="@color/primary"
+                android:textSize="11sp"
+                android:paddingHorizontal="4dp"
+                android:insetLeft="0dp"
+                android:insetRight="0dp"
                 app:cornerRadius="14dp"
+                app:icon="@drawable/ic_dsa_home"
+                app:iconGravity="textStart"
+                app:iconPadding="4dp"
+                app:iconSize="16dp"
                 app:strokeColor="@color/divider" />
         </LinearLayout>
     </LinearLayout>
