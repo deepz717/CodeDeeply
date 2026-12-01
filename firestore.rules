@@ -15,12 +15,16 @@ service cloud.firestore {
     }
 
     function validProfile(data) {
-      return hasOnly(data, ['name', 'email', 'createdAt', 'progress'])
-        && data.keys().hasAll(['name', 'email', 'createdAt', 'progress'])
+      return hasOnly(data, ['name', 'email', 'phoneNumber', 'createdAt', 'progress'])
+        && data.keys().hasAll(['name', 'createdAt', 'progress'])
         && data.name is string && data.name.size() > 0 && data.name.size() <= 100
-        && data.email is string && data.email.size() > 0 && data.email.size() <= 254
-        && request.auth.token.email is string
-        && data.email == request.auth.token.email
+        && (!('email' in data)
+          || (data.email is string && data.email.size() > 0 && data.email.size() <= 254
+            && request.auth.token.email is string && data.email == request.auth.token.email))
+        && (!('phoneNumber' in data)
+          || (data.phoneNumber is string && data.phoneNumber.size() >= 8 && data.phoneNumber.size() <= 16
+            && request.auth.token.phone_number is string
+            && data.phoneNumber == request.auth.token.phone_number))
         && data.createdAt is timestamp
         && data.progress is map && data.progress.size() <= 100;
     }
