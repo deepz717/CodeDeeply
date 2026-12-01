@@ -197,43 +197,18 @@
                 app:cornerRadius="12dp"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
 
-            <LinearLayout
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGithubSignIn"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnPhoneSignIn"
-                    android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="5dp"
-                    android:text="Phone"
-                    android:textSize="13sp"
-                    android:minWidth="0dp"
-                    app:icon="@drawable/ic_phone"
-                    app:iconSize="18dp"
-                    app:iconGravity="textStart"
-                    app:iconPadding="6dp"
-                    app:cornerRadius="12dp"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnGithubSignIn"
-                    android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="5dp"
-                    android:text="GitHub"
-                    android:textSize="13sp"
-                    android:minWidth="0dp"
-                    app:icon="@drawable/ic_github"
-                    app:iconSize="18dp"
-                    app:iconGravity="textStart"
-                    app:iconPadding="6dp"
-                    app:cornerRadius="12dp"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
-            </LinearLayout>
+                android:layout_height="48dp"
+                android:text="GitHub"
+                android:textSize="13sp"
+                app:icon="@drawable/ic_github"
+                app:iconSize="18dp"
+                app:iconGravity="textStart"
+                app:iconPadding="6dp"
+                app:cornerRadius="12dp"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
 
         </LinearLayout>
     </androidx.cardview.widget.CardView>

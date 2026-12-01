@@ -2,9 +2,7 @@ package com.example.codedeeply.auth;
 
 import android.os.Bundle;
 import android.os.CancellationSignal;
-import android.text.InputFilter;
 import android.text.TextUtils;
-import android.text.InputType;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
@@ -12,7 +10,6 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
@@ -27,9 +24,7 @@ import com.example.codedeeply.navigation.AppNavigator;
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
-import com.google.firebase.FirebaseException;
 import com.google.firebase.FirebaseTooManyRequestsException;
 import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
@@ -39,33 +34,24 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.auth.OAuthProvider;
-import com.google.firebase.auth.PhoneAuthCredential;
-import com.google.firebase.auth.PhoneAuthOptions;
-import com.google.firebase.auth.PhoneAuthProvider;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
-import java.util.regex.Pattern;
 
 public class LoginActivity extends AppCompatActivity {
     private static final String TAG = "LoginActivity";
-    private static final Pattern E164_PATTERN = Pattern.compile("^\\+[1-9]\\d{7,14}$");
-
     private FirebaseAuth auth;
     private EditText emailEditText;
     private EditText passwordEditText;
     private Button loginButton;
     private MaterialButton googleButton;
-    private MaterialButton phoneButton;
     private MaterialButton githubButton;
     private TextView registerTextView;
     private TextView forgotPasswordTextView;
     private LinearProgressIndicator progressIndicator;
-    private String phoneVerificationId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -83,7 +69,6 @@ public class LoginActivity extends AppCompatActivity {
         passwordEditText = findViewById(R.id.etPassword);
         loginButton = findViewById(R.id.btnLogin);
         googleButton = findViewById(R.id.btnGoogleSignIn);
-        phoneButton = findViewById(R.id.btnPhoneSignIn);
         githubButton = findViewById(R.id.btnGithubSignIn);
         registerTextView = findViewById(R.id.tvRegister);
         forgotPasswordTextView = findViewById(R.id.tvForgotPassword);
@@ -94,7 +79,6 @@ public class LoginActivity extends AppCompatActivity {
     private void setupClickListeners() {
         loginButton.setOnClickListener(v -> attemptLogin());
         googleButton.setOnClickListener(v -> beginGoogleSignIn());
-        phoneButton.setOnClickListener(v -> showPhoneEntryDialog());
         githubButton.setOnClickListener(v -> beginGithubSignIn());
         registerTextView.setOnClickListener(v ->
                 startActivity(new android.content.Intent(this, RegisterActivity.class)));
@@ -190,118 +174,6 @@ public class LoginActivity extends AppCompatActivity {
                 ? task.getResult() : null, task.getException()));
     }
 
-    private void showPhoneEntryDialog() {
-        EditText phoneInput = new EditText(this);
-        phoneInput.setSingleLine(true);
-        phoneInput.setInputType(InputType.TYPE_CLASS_PHONE);
-        phoneInput.setHint(getString(R.string.phone_number_hint));
-        int horizontalPadding = (int) (20 * getResources().getDisplayMetrics().density);
-        phoneInput.setPadding(horizontalPadding, horizontalPadding, horizontalPadding, horizontalPadding);
-
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.phone_sign_in_title)
-                .setMessage(R.string.phone_sms_notice)
-                .setView(phoneInput)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.send_code, null)
-                .create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(view -> {
-                    String phoneNumber = phoneInput.getText().toString()
-                            .trim().replace(" ", "").replace("-", "").replace("(", "").replace(")", "");
-                    if (!E164_PATTERN.matcher(phoneNumber).matches()) {
-                        phoneInput.setError(getString(R.string.phone_number_invalid));
-                        return;
-                    }
-                    dialog.dismiss();
-                    requestPhoneCode(phoneNumber);
-                }));
-        dialog.show();
-    }
-
-    private void requestPhoneCode(String phoneNumber) {
-        setLoading(true);
-        PhoneAuthOptions options = PhoneAuthOptions.newBuilder(auth)
-                .setPhoneNumber(phoneNumber)
-                .setTimeout(60L, TimeUnit.SECONDS)
-                .setActivity(this)
-                .setCallbacks(new PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
-                    @Override
-                    public void onVerificationCompleted(PhoneAuthCredential credential) {
-                        signInWithPhoneCredential(credential, null);
-                    }
-
-                    @Override
-                    public void onVerificationFailed(FirebaseException error) {
-                        setLoading(false);
-                        Log.w(TAG, "Phone verification failed", error);
-                        if (error instanceof FirebaseTooManyRequestsException) {
-                            showMessage(getString(R.string.phone_rate_limited));
-                        } else if (error instanceof FirebaseAuthInvalidCredentialsException) {
-                            showMessage(getString(R.string.phone_number_invalid));
-                        } else {
-                            showMessage(getString(R.string.phone_verification_failed));
-                        }
-                    }
-
-                    @Override
-                    public void onCodeSent(String verificationId,
-                                           PhoneAuthProvider.ForceResendingToken token) {
-                        phoneVerificationId = verificationId;
-                        setLoading(false);
-                        showOtpDialog(phoneNumber);
-                    }
-                })
-                .build();
-        PhoneAuthProvider.verifyPhoneNumber(options);
-    }
-
-    private void showOtpDialog(String phoneNumber) {
-        EditText codeInput = new EditText(this);
-        codeInput.setSingleLine(true);
-        codeInput.setInputType(InputType.TYPE_CLASS_NUMBER);
-        codeInput.setHint(getString(R.string.phone_code_hint));
-        codeInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
-        int horizontalPadding = (int) (20 * getResources().getDisplayMetrics().density);
-        codeInput.setPadding(horizontalPadding, horizontalPadding, horizontalPadding, horizontalPadding);
-
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.phone_code_title)
-                .setMessage(getString(R.string.phone_code_sent, phoneNumber))
-                .setView(codeInput)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.verify_code, null)
-                .create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(view -> {
-                    String code = codeInput.getText().toString().trim();
-                    if (code.length() != 6 || phoneVerificationId == null) {
-                        codeInput.setError(getString(R.string.phone_code_invalid));
-                        return;
-                    }
-                    PhoneAuthCredential credential =
-                            PhoneAuthProvider.getCredential(phoneVerificationId, code);
-                    signInWithPhoneCredential(credential, codeInput);
-                }));
-        dialog.show();
-    }
-
-    private void signInWithPhoneCredential(PhoneAuthCredential credential, EditText codeInput) {
-        setLoading(true);
-        auth.signInWithCredential(credential).addOnCompleteListener(this, task -> {
-            if (task.isSuccessful()) {
-                handleAuthResult(task.getResult(), null);
-            } else {
-                setLoading(false);
-                if (codeInput != null) {
-                    codeInput.setError(getString(R.string.phone_code_invalid));
-                } else {
-                    handleAuthResult(null, task.getException());
-                }
-            }
-        });
-    }
-
     private void handleAuthResult(AuthResult result, Exception error) {
         setLoading(false);
         if (result != null && result.getUser() != null) {
@@ -328,8 +200,6 @@ public class LoginActivity extends AppCompatActivity {
             if (TextUtils.isEmpty(name)) {
                 if (!TextUtils.isEmpty(user.getEmail())) {
                     name = user.getEmail().split("@", 2)[0];
-                } else if (!TextUtils.isEmpty(user.getPhoneNumber())) {
-                    name = getString(R.string.phone_user_name);
                 } else {
                     name = getString(R.string.default_user_name);
                 }
@@ -400,7 +270,6 @@ public class LoginActivity extends AppCompatActivity {
         progressIndicator.setVisibility(loading ? View.VISIBLE : View.GONE);
         loginButton.setEnabled(!loading);
         googleButton.setEnabled(!loading);
-        phoneButton.setEnabled(!loading);
         githubButton.setEnabled(!loading);
         registerTextView.setEnabled(!loading);
         forgotPasswordTextView.setEnabled(!loading);
