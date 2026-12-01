@@ -7,6 +7,7 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.codedeeply.R;
 import com.example.codedeeply.compiler.CompilerActivity;
+import com.example.codedeeply.util.AppPreferences;
 
 public class TutorialActivity extends AppCompatActivity {
 
@@ -64,6 +65,7 @@ public class TutorialActivity extends AppCompatActivity {
             getCppTutorial(),
             getHtmlTutorial(),
             getCssTutorial(),
+            getSqlTutorial(),
             getGenericTutorial()
         };
 
@@ -91,8 +93,11 @@ public class TutorialActivity extends AppCompatActivity {
             case "css":
                 selectedTutorial = sections[6];
                 break;
-            default:
+            case "sql":
                 selectedTutorial = sections[7];
+                break;
+            default:
+                selectedTutorial = sections[8];
                 break;
         }
 
@@ -2725,6 +2730,26 @@ public class TutorialActivity extends AppCompatActivity {
         };
     }
 
+    private String[] getSqlTutorial() {
+        return new String[] {
+            "📘 SQL Basics with SQLite\n\n" +
+                "SQL (Structured Query Language) lets you work with relational data. This lesson runs locally in a temporary SQLite database.\n\n" +
+                "Create a table:\nCREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT, score INTEGER);\n\n" +
+                "Add rows:\nINSERT INTO students (name, score) VALUES ('Asha', 92), ('Ravi', 78);\n\n" +
+                "Read rows:\nSELECT name, score FROM students ORDER BY score DESC;\n\n" +
+                "Common types: INTEGER, REAL, TEXT, BLOB. Each statement can end with a semicolon.",
+            "FILTERING AND UPDATING DATA\n\n" +
+                "Use WHERE to select matching rows:\nSELECT * FROM students WHERE score >= 80;\n\n" +
+                "Update a row:\nUPDATE students SET score = 95 WHERE name = 'Asha';\n\n" +
+                "Remove rows carefully:\nDELETE FROM students WHERE name = 'Ravi';\n\n" +
+                "Without a WHERE clause, UPDATE or DELETE can affect every row.",
+            "RELATING TABLES\n\n" +
+                "A primary key identifies a row. A foreign key can link it to another table.\n\n" +
+                "Example query:\nSELECT students.name, courses.title\nFROM students\nJOIN courses ON courses.student_id = students.id;\n\n" +
+                "Practice with SELECT, WHERE, ORDER BY, GROUP BY, JOIN, INSERT, UPDATE, and DELETE."
+        };
+    }
+
     private void displayCurrentSection() {
         if (sections.length > 0 && sections[0].length > 0) {
             String[] currentTutorial = sections[0];
@@ -2754,6 +2779,7 @@ public class TutorialActivity extends AppCompatActivity {
                 displayCurrentSection();
             } else {
                 // Finish tutorial
+                AppPreferences.getInstance(this).setTutorialCompleted(language, true);
                 finish();
             }
         }
@@ -2794,6 +2820,10 @@ public class TutorialActivity extends AppCompatActivity {
                 return "<!DOCTYPE html>\n<html>\n<head>\n    <title>HTML Example</title>\n    <style>\n        body { font-family: Arial, sans-serif; padding: 20px; }\n        h1 { color: #333; }\n        .highlight { background-color: yellow; }\n    </style>\n</head>\n<body>\n    <h1>Hello from HTML!</h1>\n    <p>This is a sample HTML page.</p>\n    <p class=\"highlight\">Try adding your own elements!</p>\n    \n    <script>\n        console.log('JavaScript works too!');\n    </script>\n</body>\n</html>";
             case "css":
                 return "/* CSS Example */\nbody {\n    font-family: 'Arial', sans-serif;\n    background-color: #f0f0f0;\n    margin: 0;\n    padding: 20px;\n}\n\n.container {\n    max-width: 800px;\n    margin: 0 auto;\n    background: white;\n    padding: 30px;\n    border-radius: 10px;\n    box-shadow: 0 2px 10px rgba(0,0,0,0.1);\n}\n\nh1 {\n    color: #333;\n    text-align: center;\n    margin-bottom: 20px;\n}\n\n.button {\n    background-color: #4CAF50;\n    color: white;\n    padding: 10px 20px;\n    border: none;\n    border-radius: 5px;\n    cursor: pointer;\n    transition: background-color 0.3s;\n}\n\n.button:hover {\n    background-color: #45a049;\n}";
+            case "sql":
+                return "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT, score INTEGER);\n" +
+                        "INSERT INTO students (name, score) VALUES ('Asha', 92), ('Ravi', 78);\n" +
+                        "SELECT name, score FROM students ORDER BY score DESC;";
             default:
                 return "// " + lang + " Example\n// Write your " + lang + " code here\n// This language is supported in our compiler";
         }

@@ -14,9 +14,13 @@ import android.widget.*;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import com.example.codedeeply.R;
-import com.example.codedeeply.compiler.PistonApi;
+import com.example.codedeeply.compiler.Judge0Api;
 import com.example.codedeeply.compiler.PistonClient;
 import com.example.codedeeply.dsa.data.StriverA2ZDatabase;
+import com.example.codedeeply.dsa.execution.DsaProblemSpec;
+import com.example.codedeeply.dsa.execution.DsaProgressStore;
+import com.example.codedeeply.dsa.execution.DsaStarterCode;
+import com.example.codedeeply.util.AccountPreferences;
 import com.example.codedeeply.dsa.models.DSAProblem;
 import com.example.codedeeply.editor.CodeEditorView;
 import com.google.android.material.button.MaterialButton;
@@ -24,12 +28,7 @@ import com.google.android.material.tabs.TabLayout;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.*;
-import org.json.JSONObject;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
+
 import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -42,6 +41,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
     private TextView tvMethodSignature, tvTimeComplexity, tvSpaceComplexity;
     private TabLayout tabLayout;
     private CodeEditorView codeEditor;
+    private EditText etCustomInput;
     private Spinner spinnerLanguage;
     private MaterialButton btnRun, btnSubmit, btnSolution, btnReset, btnTestCases;
     private ProgressBar progressBar;
@@ -49,6 +49,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
     private ScrollView scrollOutput;
     private LinearLayout layoutTestResults;
     private View layoutProblem, layoutCode, layoutOutput;
+    private View layoutComplexity;
 
     // Data
     private DSAProblem problem;
@@ -57,6 +58,10 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
     private String currentLanguage = "java";
     private String currentCode = "";
     private String problemId;
+    private DsaProblemSpec problemSpec;
+    private boolean isExecuting;
+    private boolean showComplexityPreference = true;
+    private android.content.SharedPreferences codeDrafts;
 
     // Language configurations
     private Map<String, LanguageConfig> languageConfigs = new HashMap<>();
@@ -105,6 +110,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
 
         db = FirebaseFirestore.getInstance();
         auth = FirebaseAuth.getInstance();
+        codeDrafts = AccountPreferences.get(this, "dsa_code_drafts");
 
         initializeViews();
         setupToolbar();
@@ -122,8 +128,16 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
         tvMethodSignature = findViewById(R.id.tvMethodSignature);
         tvTimeComplexity = findViewById(R.id.tvTimeComplexity);
         tvSpaceComplexity = findViewById(R.id.tvSpaceComplexity);
+        showComplexityPreference = AccountPreferences.get(this, "dsa_local_settings")
+                .getBoolean("show_complexity", true);
+        if (tvTimeComplexity != null && tvTimeComplexity.getParent() instanceof View) {
+            layoutComplexity = (View) tvTimeComplexity.getParent();
+            layoutComplexity.setVisibility(showComplexityPreference ? View.VISIBLE : View.GONE);
+        }
         tabLayout = findViewById(R.id.tabLayout);
         codeEditor = findViewById(R.id.codeEditor);
+        applyEditorPreferences();
+        etCustomInput = findViewById(R.id.etCustomInput);
         spinnerLanguage = findViewById(R.id.spinnerLanguage);
         btnRun = findViewById(R.id.btnRun);
         btnSubmit = findViewById(R.id.btnSubmit);
@@ -156,6 +170,9 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
                 @Override
                 public void afterTextChanged(Editable s) {
                     currentCode = s.toString();
+                    if (problemId != null) {
+                        codeDrafts.edit().putString(draftKey(problemId, currentLanguage), currentCode).apply();
+                    }
                 }
             });
         }
@@ -169,21 +186,25 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
         }
 
         progressBar.setVisibility(View.VISIBLE);
-
-        // Try to load from Striver's database first
-        StriverA2ZDatabase striverDB = StriverA2ZDatabase.getInstance();
-        DSAProblem loadedProblem = striverDB.getProblemById(problemId);
-
-        if (loadedProblem != null) {
-            problem = loadedProblem;
-            updateProblemUI();
-            loadStarterCode();
-            loadTestCasesFromProblem();
+        problem = StriverA2ZDatabase.getInstance().getProblemById(problemId);
+        problemSpec = DsaProblemSpec.get(problemId);
+        if (problem == null || problemSpec == null) {
             progressBar.setVisibility(View.GONE);
-        } else {
-            // Fallback to Firestore or create sample
-            loadFromFirestoreOrCreate();
+            Toast.makeText(this, "This DSA problem is not available in the offline catalog yet.", Toast.LENGTH_LONG).show();
+            finish();
+            return;
         }
+
+        problem.setTestCases(problemSpec.getCases());
+        testCases.clear();
+        testCases.addAll(problemSpec.getCases());
+        updateProblemUI();
+        updateMethodSignature();
+        loadStarterCode();
+        if (!testCases.isEmpty() && etCustomInput != null) {
+            etCustomInput.setText(testCases.get(0).getInput());
+        }
+        progressBar.setVisibility(View.GONE);
     }
 
     private void loadFromFirestoreOrCreate() {
@@ -197,7 +218,11 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
                 if (documentSnapshot.exists()) {
                     problem = documentSnapshot.toObject(DSAProblem.class);
                     if (problem != null) {
+                        if (problem.getId() == null || problem.getId().trim().isEmpty()) {
+                            problem.setId(problemId);
+                        }
                         updateProblemUI();
+                        updateMethodSignature();
                         loadStarterCode();
                         loadTestCasesFromProblem();
                     } else {
@@ -217,7 +242,14 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
     private void createStriverProblem() {
         // Create Striver's A2Z problem based on ID
         problem = createStriverProblemById(problemId);
+        if (problem == null) {
+            progressBar.setVisibility(View.GONE);
+            Toast.makeText(this, "This problem is not available yet.", Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
         updateProblemUI();
+        updateMethodSignature();
         loadStarterCode();
         loadTestCasesFromProblem();
     }
@@ -291,69 +323,67 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
                 return createPathSumProblem();
 
             default:
-                return createTwoSumProblem(); // Default fallback
+                return null;
         }
     }
     // Add these to complete all Striver's A2Z problems
     private DSAProblem createSetMatrixZeroesProblem() {
-        return createPlaceholderProblem("Set Matrix Zeroes", "Medium", "arrays");
+        return StriverA2ZDatabase.getInstance().getProblemById("set-matrix-zeroes");
     }
 
     private DSAProblem createRotateImageProblem() {
-        return createPlaceholderProblem("Rotate Image", "Medium", "arrays");
+        return StriverA2ZDatabase.getInstance().getProblemById("rotate-image");
     }
 
     private DSAProblem createSpiralMatrixProblem() {
-        return createPlaceholderProblem("Spiral Matrix", "Medium", "arrays");
+        return StriverA2ZDatabase.getInstance().getProblemById("spiral-matrix");
     }
 
     private DSAProblem createRemoveNthNodeProblem() {
-        return createPlaceholderProblem("Remove Nth Node From End of List", "Medium", "linkedlists");
+        return StriverA2ZDatabase.getInstance().getProblemById("remove-nth-node");
     }
 
     private DSAProblem createAddTwoNumbersProblem() {
-        return createPlaceholderProblem("Add Two Numbers", "Medium", "linkedlists");
+        return StriverA2ZDatabase.getInstance().getProblemById("add-two-numbers");
     }
 
     private DSAProblem createIntersectionTwoListsProblem() {
-        return createPlaceholderProblem("Intersection of Two Linked Lists", "Easy", "linkedlists");
+        return StriverA2ZDatabase.getInstance().getProblemById("intersection-two-lists");
     }
 
     private DSAProblem createPalindromeLinkedListProblem() {
-        return createPlaceholderProblem("Palindrome Linked List", "Easy", "linkedlists");
+        return StriverA2ZDatabase.getInstance().getProblemById("palindrome-linked-list");
     }
 
     private DSAProblem createInvertBinaryTreeProblem() {
-        return createPlaceholderProblem("Invert Binary Tree", "Easy", "trees");
+        return StriverA2ZDatabase.getInstance().getProblemById("invert-binary-tree");
     }
 
     private DSAProblem createLevelOrderProblem() {
-        return createPlaceholderProblem("Binary Tree Level Order Traversal", "Medium", "trees");
+        return StriverA2ZDatabase.getInstance().getProblemById("binary-tree-level-order");
     }
 
     private DSAProblem createLCAProblem() {
-        return createPlaceholderProblem("Lowest Common Ancestor of BST", "Easy", "trees");
+        return StriverA2ZDatabase.getInstance().getProblemById("lowest-common-ancestor");
     }
 
     private DSAProblem createSubtreeProblem() {
-        return createPlaceholderProblem("Subtree of Another Tree", "Easy", "trees");
+        return StriverA2ZDatabase.getInstance().getProblemById("subtree-of-another-tree");
     }
 
     private DSAProblem createConstructBinaryTreeProblem() {
-        return createPlaceholderProblem("Construct Binary Tree from Preorder and Inorder", "Medium", "trees");
+        return StriverA2ZDatabase.getInstance().getProblemById("construct-binary-tree");
     }
 
     private DSAProblem createPathSumProblem() {
-        return createPlaceholderProblem("Path Sum", "Easy", "trees");
+        return StriverA2ZDatabase.getInstance().getProblemById("path-sum");
     }
     private void loadProblem() {
         problemId = getIntent().getStringExtra("problemId");
         if (problemId == null) {
-            // Create sample problem for demo
-            createStriverProblem();
-            updateProblemUI();
-            updateMethodSignature();
-            loadStarterCode();
+            // Keep a direct launch useful without silently changing an unknown ID to Two Sum.
+            problemId = "two-sum";
+            loadProblemData();
             return;
         }
 
@@ -361,11 +391,15 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
 
         // Load from Striver's database
         loadProblemData();
+        if (getIntent().getBooleanExtra(
+                com.example.codedeeply.navigation.AppNavigator.EXTRA_SHOW_SOLUTION, false)) {
+            codeEditor.post(this::showSolutions);
+        }
     }
     private void loadTestCasesFromProblem() {
-        if (problem != null && problem.getTestCases() != null) {
-            testCases.clear();
-            testCases.addAll(problem.getTestCases());
+        testCases.clear();
+        if (problemSpec != null) {
+            testCases.addAll(problemSpec.getCases());
         }
     }
 
@@ -373,7 +407,13 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
         if (problem == null) return;
 
         tvProblemTitle.setText(problem.getTitle());
-        tvProblemDescription.setText(problem.getDescription());
+        String description = problem.getDescription() == null ? "" : problem.getDescription();
+        if (problemSpec != null) {
+            description += "\n\nInput format\n" + problemSpec.inputFormat
+                    + "\n\nOutput format\n" + problemSpec.outputFormat
+                    + "\n\nWrite a complete program that reads from standard input and writes the answer to standard output.";
+        }
+        tvProblemDescription.setText(description);
 
         // Set complexity info from problem
         if (problem.getSolutions() != null && !problem.getSolutions().isEmpty()) {
@@ -381,7 +421,12 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
             if (optimalSolution != null) {
                 tvTimeComplexity.setText("Time: " + optimalSolution.getTimeComplexity());
                 tvSpaceComplexity.setText("Space: " + optimalSolution.getSpaceComplexity());
+                ((View) tvTimeComplexity.getParent()).setVisibility(
+                        AccountPreferences.get(DSASpecificCompilerActivity.this, "dsa_local_settings")
+                                .getBoolean("show_complexity", true) ? View.VISIBLE : View.GONE);
             }
+        } else if (tvTimeComplexity.getParent() instanceof View) {
+            ((View) tvTimeComplexity.getParent()).setVisibility(View.GONE);
         }
     }
     // Add these methods to your DSASpecificCompilerActivity or create a separate StriverProblemFactory class
@@ -1128,16 +1173,6 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
         return problem;
     }
 
-// Add similar quick implementations for remaining problems...
-
-    // For now, just return basic problems
-    private DSAProblem createPlaceholderProblem(String name, String difficulty, String topic) {
-        DSAProblem problem = new DSAProblem(name.toLowerCase().replace(" ", "-"), name, difficulty, topic);
-        problem.setDescription("This is a placeholder for " + name + " problem. Full description will be added.");
-        problem.setAcceptanceRate(50.0);
-        problem.addTag(topic);
-        return problem;
-    }
     // Example: Create Two Sum Problem
     private DSAProblem createTwoSumProblem() {
         DSAProblem problem = new DSAProblem("two-sum", "Two Sum", "Easy", "arrays");
@@ -1313,7 +1348,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            getSupportActionBar().setTitle("DSA Problem Solver");
+            getSupportActionBar().setTitle("Practice");
         }
         toolbar.setNavigationOnClickListener(v -> onBackPressed());
     }
@@ -1326,12 +1361,20 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
             android.R.layout.simple_spinner_item, languages);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerLanguage.setAdapter(adapter);
+        String preferredLanguage = AccountPreferences.get(this, "dsa_local_settings")
+                .getString("default_language", "Java");
+        for (int i = 0; i < languages.length; i++) {
+            if (languages[i].equalsIgnoreCase(preferredLanguage)) {
+                currentLanguage = normalizeLanguage(languages[i]);
+                spinnerLanguage.setSelection(i, false);
+                break;
+            }
+        }
 
         spinnerLanguage.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                String selectedLang = parent.getItemAtPosition(position).toString().toLowerCase();
-                currentLanguage = selectedLang;
+                currentLanguage = normalizeLanguage(parent.getItemAtPosition(position).toString());
                 updateMethodSignature();
                 loadStarterCode();
             }
@@ -1350,16 +1393,32 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
                         layoutProblem.setVisibility(View.VISIBLE);
                         layoutCode.setVisibility(View.GONE);
                         layoutOutput.setVisibility(View.GONE);
+                        tvMethodSignature.setVisibility(View.VISIBLE);
+                        if (layoutComplexity != null) {
+                            layoutComplexity.setVisibility(showComplexityPreference ? View.VISIBLE : View.GONE);
+                        }
+                        codeEditor.hideKeyboard();
                         break;
                     case 1: // Code
                         layoutProblem.setVisibility(View.GONE);
                         layoutCode.setVisibility(View.VISIBLE);
                         layoutOutput.setVisibility(View.GONE);
+                        // Give the editor more room while coding; the language selector and
+                        // problem title already provide the context shown in this compact mode.
+                        tvMethodSignature.setVisibility(View.GONE);
+                        if (layoutComplexity != null) layoutComplexity.setVisibility(View.GONE);
+                        codeEditor.post(() -> {
+                            codeEditor.requestFocus();
+                            codeEditor.showKeyboard();
+                        });
                         break;
                     case 2: // Output
                         layoutProblem.setVisibility(View.GONE);
                         layoutCode.setVisibility(View.GONE);
                         layoutOutput.setVisibility(View.VISIBLE);
+                        tvMethodSignature.setVisibility(View.GONE);
+                        if (layoutComplexity != null) layoutComplexity.setVisibility(View.GONE);
+                        codeEditor.hideKeyboard();
                         break;
                 }
             }
@@ -1391,18 +1450,67 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
 
 
     private void updateMethodSignature() {
-        LanguageConfig config = languageConfigs.get(currentLanguage);
-        if (config != null) {
-            tvMethodSignature.setText(config.methodSignature);
+        if (problemSpec == null) {
+            tvMethodSignature.setText("Choose a DSA problem to start.");
+            btnSubmit.setEnabled(false);
+            return;
         }
+        tvMethodSignature.setText(currentLanguage.toUpperCase(Locale.ROOT)
+                + " · stdin → stdout\nRun uses your input · Submit checks all test cases");
+        btnSubmit.setEnabled(!isExecuting);
+        btnSubmit.setAlpha(1f);
+        btnSubmit.setText("Submit");
     }
 
     private void loadStarterCode() {
-        LanguageConfig config = languageConfigs.get(currentLanguage);
-        if (config != null) {
-            codeEditor.setText(config.starterCode);
-            currentCode = config.starterCode;
+        if (problemSpec == null || codeEditor == null) return;
+        String starterCode = getSavedOrStarterCode();
+        codeEditor.setLanguage(currentLanguage);
+        codeEditor.setText(starterCode);
+        currentCode = starterCode;
+        updateMethodSignature();
+    }
+
+    private void applyEditorPreferences() {
+        if (codeEditor == null) return;
+        android.content.SharedPreferences preferences =
+                AccountPreferences.get(this, "dsa_local_settings");
+        String theme = preferences.getString("theme", "System Default");
+        boolean systemIsDark = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        boolean useDarkEditor = "dark".equalsIgnoreCase(theme)
+                || ("system default".equalsIgnoreCase(theme) && systemIsDark);
+        codeEditor.setTheme(useDarkEditor ? "dark" : "light");
+
+        String size = preferences.getString("font_size", "Medium");
+        float textSize = "small".equalsIgnoreCase(size) ? 12f
+                : "large".equalsIgnoreCase(size) ? 16f : 14f;
+        codeEditor.setTextSize(textSize);
+    }
+
+    private String getSavedOrStarterCode() {
+        String key = draftKey(problemId, currentLanguage);
+        String savedCode = codeDrafts.getString(key, null);
+        if (savedCode != null && !savedCode.trim().isEmpty() && !isLegacyTodoDraft(savedCode)) {
+            return savedCode;
         }
+        return DsaStarterCode.forProblem(this, currentLanguage, problemId, problemSpec);
+    }
+
+    private boolean isLegacyTodoDraft(String code) {
+        return code.contains("TODO: read the input, solve the problem, and print the answer")
+                || code.contains("TODO: parse data, solve the problem, and print the answer");
+    }
+
+    private String draftKey(String id, String language) {
+        return id + "_" + language;
+    }
+
+    private String normalizeLanguage(String language) {
+        if (language == null) return "java";
+        String normalized = language.trim().toLowerCase(Locale.ROOT);
+        return "c++".equals(normalized) || "cplusplus".equals(normalized) ? "cpp" : normalized;
     }
 
     private void loadTestCases() {
@@ -1414,10 +1522,20 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
 
 
     private void runCode() {
+        if (isExecuting) return;
         if (currentCode.trim().isEmpty()) {
             Toast.makeText(this, "Please write some code first", Toast.LENGTH_SHORT).show();
             return;
         }
+        if (problemSpec == null) {
+            Toast.makeText(this, "Run is not configured for this problem yet.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String source = currentCode;
+        String language = currentLanguage;
+        String stdin = etCustomInput.getText().toString();
+        setExecutionState(true);
 
         progressBar.setVisibility(View.VISIBLE);
         tvOutput.setText("Compiling and running code...\n");
@@ -1429,25 +1547,35 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
 
         executorService.execute(() -> {
             try {
-                String result = executeThroughPiston(currentCode, currentLanguage);
+                Map<String, Object> response = executeThroughPiston(source, language, stdin);
+                String result = parsePistonResponse(response);
 
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     progressBar.setVisibility(View.GONE);
                     tvOutput.setText(result);
-
-                    // If execution was successful, run test cases
-                    if (result.contains("✅ Execution successful")) {
-                        runTestCasesAnalysis();
-                    }
+                    setExecutionState(false);
                 });
 
             } catch (Exception e) {
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     progressBar.setVisibility(View.GONE);
                     tvOutput.setText("Error executing code: " + e.getMessage());
+                    setExecutionState(false);
                 });
             }
         });
+    }
+
+    private void setExecutionState(boolean running) {
+        isExecuting = running;
+        btnRun.setEnabled(!running);
+        btnSubmit.setEnabled(!running && problemSpec != null);
+        btnReset.setEnabled(!running);
+        spinnerLanguage.setEnabled(!running);
+        codeEditor.setEnabled(!running);
+        etCustomInput.setEnabled(!running);
     }
     private void setupLanguageConfigs() {
         // Java configuration with proper imports
@@ -1525,31 +1653,20 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
             "solution.cpp",
             "cpp"
         ));
+
+        languageConfigs.put("javascript", new LanguageConfig(
+            "Write a complete runnable JavaScript program",
+            "// Write a runnable solution for this problem.\n",
+            "solution.js",
+            "javascript"
+        ));
     }
 
 
 
     private void runTestCasesAnalysis() {
-        testResults.clear();
-
-        // Mock test execution for demo
-        for (int i = 0; i < Math.min(testCases.size(), 3); i++) {
-            DSAProblem.TestCase tc = testCases.get(i);
-
-            // Simulate test execution
-            boolean passed = Math.random() > 0.3; // 70% chance of passing
-            String actual = passed ? tc.getExpectedOutput() : "[0, 0]";
-
-            testResults.add(new TestCaseResult(
-                tc.getInput(),
-                tc.getExpectedOutput(),
-                actual,
-                passed,
-                passed ? null : "Wrong answer"
-            ));
-        }
-
-        displayTestResults();
+        tvTestResults.setText("Run Submit for an actual judged result. A successful compile/run alone does not mean the solution passed the test cases.");
+        layoutTestResults.setVisibility(View.VISIBLE);
     }
 
 
@@ -1596,63 +1713,163 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
     }
 
     private void submitCode() {
+        if (isExecuting) return;
         if (currentCode.trim().isEmpty()) {
             Toast.makeText(this, "Please write some code first", Toast.LENGTH_SHORT).show();
             return;
         }
+        if (problemSpec == null || testCases.isEmpty()) {
+            Toast.makeText(this, "This problem does not have judge cases yet.", Toast.LENGTH_LONG).show();
+            return;
+        }
 
+        final String source = currentCode;
+        final String language = currentLanguage;
+        final String submittedProblemId = problemId;
+        final List<DSAProblem.TestCase> cases = new ArrayList<>(testCases);
+        setExecutionState(true);
         progressBar.setVisibility(View.VISIBLE);
-        tvOutput.setText("Submitting solution...\nRunning all test cases...");
+        layoutTestResults.setVisibility(View.GONE);
+        tvOutput.setText("Submitting " + problem.getTitle() + "…\nRunning " + cases.size() + " judge cases.");
+        TabLayout.Tab tab = tabLayout.getTabAt(2);
+        if (tab != null) tab.select();
 
         executorService.execute(() -> {
+            int passed = 0;
+            int attempted = 0;
+            String failure = null;
             try {
-                // Simulate submission with all test cases
-                Thread.sleep(3000);
-
-                runOnUiThread(() -> {
-                    progressBar.setVisibility(View.GONE);
-
-                    // Calculate results
-                    int totalTests = testCases.size();
-                    int passedTests = (int) (totalTests * 0.8); // 80% passing for demo
-
-                    StringBuilder result = new StringBuilder();
-                    result.append("=== SUBMISSION RESULT ===\n\n");
-
-                    if (passedTests == totalTests) {
-                        result.append("🎉 ACCEPTED!\n\n");
-                        result.append("All ").append(totalTests).append(" test cases passed!\n\n");
-                        result.append("Runtime: 2 ms (Beats 95%)\n");
-                        result.append("Memory: 42.1 MB (Beats 88%)\n\n");
-                        result.append("✅ Congratulations! Problem solved.\n");
-
-                        updateUserProgress(true);
-
-                    } else {
-                        result.append("❌ WRONG ANSWER\n\n");
-                        result.append(passedTests).append("/").append(totalTests).append(" test cases passed\n\n");
-                        result.append("Failed Test Case:\n");
-                        result.append("Input: [0,4,3,0], target = 0\n");
-                        result.append("Expected: [0,3]\n");
-                        result.append("Your Output: []\n\n");
-                        result.append("Hint: Handle edge cases with zero target\n");
-
-                        updateUserProgress(false);
+                for (int i = 0; i < cases.size(); i++) {
+                    DSAProblem.TestCase testCase = cases.get(i);
+                    Map<String, Object> result = executeThroughPiston(source, language, testCase.getInput());
+                    attempted++;
+                    int statusId = getStatusId(result);
+                    if (statusId != 3) {
+                        failure = "Case " + (i + 1) + ": " + getFailureReason(result);
+                        break;
                     }
-
-                    tvOutput.setText(result.toString());
-                });
-
-            } catch (Exception e) {
+                    String actual = stringValue(result.get("stdout"));
+                    if (!normalizeOutput(actual).equals(normalizeOutput(testCase.getExpectedOutput()))) {
+                        failure = "Case " + (i + 1) + ": Wrong answer";
+                        break;
+                    }
+                    passed++;
+                }
+                boolean accepted = failure == null && passed == cases.size();
+                final int finalPassed = passed;
+                final boolean finalAccepted = accepted;
+                String verdict = accepted ? "ACCEPTED" : "NOT ACCEPTED";
+                String result = verdict + " • " + passed + "/" + cases.size() + " cases passed"
+                        + (failure == null ? "" : "\n" + failure)
+                        + "\n\nThis submission checks the bundled examples and additional cases.";
+                final String finalFailure = failure;
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     progressBar.setVisibility(View.GONE);
-                    tvOutput.setText("Submission failed: " + e.getMessage());
+                    setExecutionState(false);
+                    tvOutput.setText(result);
+                    String details = finalAccepted
+                            ? "All " + cases.size() + " judge cases passed."
+                            : "Passed " + finalPassed + " of " + cases.size() + " cases. " + finalFailure;
+                    tvTestResults.setText(details);
+                    layoutTestResults.setVisibility(View.VISIBLE);
+                    updateUserProgress(submittedProblemId, language, source, finalAccepted);
+                });
+            } catch (Exception e) {
+                final int completed = attempted;
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    progressBar.setVisibility(View.GONE);
+                    setExecutionState(false);
+                    tvOutput.setText("Submission could not be judged after " + completed + "/" + cases.size()
+                            + " cases.\n\n" + e.getMessage());
                 });
             }
         });
     }
 
+    private String normalizeOutput(String output) {
+        if (output == null) return "";
+        return output.trim().replaceAll("\\s+", " ");
+    }
+
+    private int getStatusId(Map<String, Object> result) {
+        Object status = result.get("status");
+        if (status instanceof Map) {
+            Object id = ((Map<?, ?>) status).get("id");
+            if (id instanceof Number) return ((Number) id).intValue();
+        }
+        return -1;
+    }
+
+    private String getFailureReason(Map<String, Object> result) {
+        Object status = result.get("status");
+        Object description = status instanceof Map ? ((Map<?, ?>) status).get("description") : null;
+        String compile = stringValue(result.get("compile_output"));
+        String stderr = stringValue(result.get("stderr"));
+        if (!compile.trim().isEmpty()) return "Compilation error: " + compile.trim();
+        if (!stderr.trim().isEmpty()) return "Runtime error: " + stderr.trim();
+        return description == null ? "Judge did not accept this run." : description.toString();
+    }
+
+    private String stringValue(Object value) {
+        return value == null ? "" : value.toString();
+    }
+
+    private String createTwoSumJudgeHarness(String submittedCode, String language) {
+        if ("python".equals(language)) {
+            return submittedCode + "\n\n"
+                    + "cases = [([2, 7, 11, 15], 9, {0, 1}), ([3, 2, 4], 6, {1, 2}), ([3, 3], 6, {0, 1})]\n"
+                    + "passed = 0\n"
+                    + "solution = Solution()\n"
+                    + "for nums, target, expected in cases:\n"
+                    + "    try:\n"
+                    + "        result = solution.twoSum(nums, target)\n"
+                    + "        if result is not None and set(result) == expected and len(result) == 2:\n"
+                    + "            passed += 1\n"
+                    + "    except Exception:\n"
+                    + "        pass\n"
+                    + "print('RESULT: ' + str(passed) + '/3')\n";
+        }
+        if ("cpp".equals(language)) {
+            return "#include <algorithm>\n#include <vector>\n#include <unordered_map>\n#include <iostream>\nusing namespace std;\n"
+                    + submittedCode + "\n"
+                    + "int main() {\n"
+                    + "  Solution s; int passed = 0; vector<int> actual;\n"
+                    + "  actual = s.twoSum(vector<int>{2,7,11,15}, 9); sort(actual.begin(), actual.end()); if (actual == vector<int>{0,1}) passed++;\n"
+                    + "  actual = s.twoSum(vector<int>{3,2,4}, 6); sort(actual.begin(), actual.end()); if (actual == vector<int>{1,2}) passed++;\n"
+                    + "  actual = s.twoSum(vector<int>{3,3}, 6); sort(actual.begin(), actual.end()); if (actual == vector<int>{0,1}) passed++;\n"
+                    + "  cout << \"RESULT: \" << passed << \"/3\" << endl; return 0;\n"
+                    + "}\n";
+        }
+        String solutionClass = extractJavaSolutionClass(submittedCode);
+        return "import java.util.*;\n" + solutionClass + "\n"
+                + "public class Main {\n"
+                + "  static boolean check(int[] actual, int a, int b) {\n"
+                + "    if (actual == null || actual.length != 2) return false;\n"
+                + "    return (actual[0] == a && actual[1] == b) || (actual[0] == b && actual[1] == a);\n"
+                + "  }\n"
+                + "  public static void main(String[] args) {\n"
+                + "    Solution s = new Solution(); int passed = 0;\n"
+                + "    try { if (check(s.twoSum(new int[]{2,7,11,15},9),0,1)) passed++; } catch(Throwable ignored) {}\n"
+                + "    try { if (check(s.twoSum(new int[]{3,2,4},6),1,2)) passed++; } catch(Throwable ignored) {}\n"
+                + "    try { if (check(s.twoSum(new int[]{3,3},6),0,1)) passed++; } catch(Throwable ignored) {}\n"
+                + "    System.out.println(\"RESULT: \" + passed + \"/3\");\n"
+                + "  }\n"
+                + "}";
+    }
+
+    private void updateTwoSumTestResults(String output) {
+        int passed = output.contains("RESULT: 3/3") ? 3 : 0;
+        tvTestResults.setText("Judge result: " + passed + "/3 tests passed\n\n" + output);
+        layoutTestResults.setVisibility(View.VISIBLE);
+    }
+
     private void showSolutions() {
+        if (problem == null) {
+            Toast.makeText(this, "Problem details are not ready yet.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         androidx.appcompat.app.AlertDialog.Builder builder =
             new androidx.appcompat.app.AlertDialog.Builder(this);
         builder.setTitle("Solutions for " + problem.getTitle());
@@ -1669,6 +1886,10 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
         btnCopySolution.setOnClickListener(v -> {
             String selectedLang = getSelectedSolutionLanguage(solutionsTabLayout);
             String solutionCode = getSolutionForLanguage(selectedLang);
+            if (solutionCode == null) {
+                Toast.makeText(this, "No " + selectedLang + " solution is available for this problem.", Toast.LENGTH_SHORT).show();
+                return;
+            }
 
             ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             ClipData clip = ClipData.newPlainText("Solution Code", solutionCode);
@@ -1679,14 +1900,18 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
         btnTrySolution.setOnClickListener(v -> {
             String selectedLang = getSelectedSolutionLanguage(solutionsTabLayout);
             String solutionCode = getSolutionForLanguage(selectedLang);
+            if (solutionCode == null) {
+                Toast.makeText(this, "No " + selectedLang + " solution is available for this problem.", Toast.LENGTH_SHORT).show();
+                return;
+            }
 
-            // Set the solution in editor
             currentLanguage = selectedLang.toLowerCase();
             spinnerLanguage.setSelection(getLanguageIndex(currentLanguage));
-            codeEditor.setText(solutionCode);
-            currentCode = solutionCode;
-
-            Toast.makeText(this, "Solution loaded in editor", Toast.LENGTH_SHORT).show();
+            codeEditor.post(() -> {
+                codeEditor.setText(solutionCode);
+                currentCode = solutionCode;
+                Toast.makeText(this, "Solution loaded in editor", Toast.LENGTH_SHORT).show();
+            });
         });
 
         builder.setView(dialogView);
@@ -1695,7 +1920,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
     }
 
     private void setupSolutionTabs(TabLayout tabLayout, FrameLayout frameLayout) {
-        String[] languages = {"Java", "Python", "C++"};
+        String[] languages = {"Java", "Python", "C++", "JavaScript"};
 
         for (String lang : languages) {
             tabLayout.addTab(tabLayout.newTab().setText(lang));
@@ -1704,7 +1929,7 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
         tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
-                String language = tab.getText().toString().toLowerCase();
+                String language = normalizeLanguage(tab.getText().toString());
                 showSolutionInView(language, frameLayout);
             }
 
@@ -1718,7 +1943,18 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
 
     private void showSolutionInView(String language, FrameLayout frameLayout) {
         TextView textView = new TextView(this);
-        textView.setText(getSolutionForLanguage(language));
+        String normalizedLanguage = normalizeLanguage(language);
+        String solution;
+        try {
+            solution = getSolutionPreviewForLanguage(normalizedLanguage);
+        } catch (IllegalArgumentException | IllegalStateException error) {
+            solution = null;
+        }
+        textView.setText(solution == null
+                ? "No reference implementation is available for this problem yet.\n\n"
+                    + "Write a complete " + normalizedLanguage + " program that reads the input format shown in the Problem tab, "
+                    + "prints the required output, then use Run to try your input and Submit to check the bundled cases."
+                : solution);
         textView.setTextSize(12);
         textView.setTypeface(android.graphics.Typeface.MONOSPACE);
         textView.setPadding(16, 16, 16, 16);
@@ -1731,15 +1967,24 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
         frameLayout.addView(scrollView);
     }
 
+    private String getSolutionPreviewForLanguage(String language) {
+        String normalizedLanguage = normalizeLanguage(language);
+        if (problemSpec != null) {
+            return DsaStarterCode.getPrograms(this, normalizedLanguage).get(problemId);
+        }
+        return getSolutionForLanguage(normalizedLanguage);
+    }
+
     private String getSelectedSolutionLanguage(TabLayout tabLayout) {
         TabLayout.Tab tab = tabLayout.getTabAt(tabLayout.getSelectedTabPosition());
-        return tab != null ? tab.getText().toString().toLowerCase() : "java";
+        return tab != null ? normalizeLanguage(tab.getText().toString()) : "java";
     }
 
     private int getLanguageIndex(String language) {
         String[] languages = {"Java", "Python", "C++", "JavaScript"};
+        String normalized = normalizeLanguage(language);
         for (int i = 0; i < languages.length; i++) {
-            if (languages[i].equalsIgnoreCase(language)) {
+            if (normalizeLanguage(languages[i]).equals(normalized)) {
                 return i;
             }
         }
@@ -1747,96 +1992,19 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
     }
 
     private String getSolutionForLanguage(String language) {
-        switch (language) {
-            case "java":
-                return "// Optimal Solution - O(n) time, O(n) space\n" +
-                    "class Solution {\n" +
-                    "    public int[] twoSum(int[] nums, int target) {\n" +
-                    "        Map<Integer, Integer> map = new HashMap<>();\n" +
-                    "        for (int i = 0; i < nums.length; i++) {\n" +
-                    "            int complement = target - nums[i];\n" +
-                    "            if (map.containsKey(complement)) {\n" +
-                    "                return new int[]{map.get(complement), i};\n" +
-                    "            }\n" +
-                    "            map.put(nums[i], i);\n" +
-                    "        }\n" +
-                    "        return new int[]{};\n" +
-                    "    }\n" +
-                    "}\n\n" +
-                    "// Alternative: Brute Force - O(n²) time, O(1) space\n" +
-                    "/*\n" +
-                    "class Solution {\n" +
-                    "    public int[] twoSum(int[] nums, int target) {\n" +
-                    "        for (int i = 0; i < nums.length; i++) {\n" +
-                    "            for (int j = i + 1; j < nums.length; j++) {\n" +
-                    "                if (nums[i] + nums[j] == target) {\n" +
-                    "                    return new int[]{i, j};\n" +
-                    "                }\n" +
-                    "            }\n" +
-                    "        }\n" +
-                    "        return new int[]{};\n" +
-                    "    }\n" +
-                    "}\n" +
-                    "*/";
-
-            case "python":
-                return "# Optimal Solution - O(n) time, O(n) space\n" +
-                    "class Solution:\n" +
-                    "    def twoSum(self, nums: List[int], target: int) -> List[int]:\n" +
-                    "        hashmap = {}\n" +
-                    "        for i, num in enumerate(nums):\n" +
-                    "            complement = target - num\n" +
-                    "            if complement in hashmap:\n" +
-                    "                return [hashmap[complement], i]\n" +
-                    "            hashmap[num] = i\n" +
-                    "        return []\n\n" +
-                    "# Alternative: Brute Force - O(n²) time, O(1) space\n" +
-                    "'''\n" +
-                    "class Solution:\n" +
-                    "    def twoSum(self, nums, target):\n" +
-                    "        for i in range(len(nums)):\n" +
-                    "            for j in range(i + 1, len(nums)):\n" +
-                    "                if nums[i] + nums[j] == target:\n" +
-                    "                    return [i, j]\n" +
-                    "        return []\n" +
-                    "'''";
-
-            case "cpp":
-                return "// Optimal Solution - O(n) time, O(n) space\n" +
-                    "class Solution {\n" +
-                    "public:\n" +
-                    "    vector<int> twoSum(vector<int>& nums, int target) {\n" +
-                    "        unordered_map<int, int> map;\n" +
-                    "        for (int i = 0; i < nums.size(); i++) {\n" +
-                    "            int complement = target - nums[i];\n" +
-                    "            if (map.find(complement) != map.end()) {\n" +
-                    "                return {map[complement], i};\n" +
-                    "            }\n" +
-                    "            map[nums[i]] = i;\n" +
-                    "        }\n" +
-                    "        return {};\n" +
-                    "    }\n" +
-                    "};\n\n" +
-                    "// Alternative: Brute Force - O(n²) time, O(1) space\n" +
-                    "/*\n" +
-                    "class Solution {\n" +
-                    "public:\n" +
-                    "    vector<int> twoSum(vector<int>& nums, int target) {\n" +
-                    "        for (int i = 0; i < nums.size(); i++) {\n" +
-                    "            for (int j = i + 1; j < nums.size(); j++) {\n" +
-                    "                if (nums[i] + nums[j] == target) {\n" +
-                    "                    return {i, j};\n" +
-                    "                }\n" +
-                    "            }\n" +
-                    "        }\n" +
-                    "        return {};\n" +
-                    "    }\n" +
-                    "};\n" +
-                    "*/";
-
-            default:
-                return "// Solution for " + language + " will be shown here";
+        if (problemSpec != null) {
+            // Reference code uses this screen's exact stdin/stdout contract for every catalog problem.
+            return DsaStarterCode.forProblem(this, language, problemId, problemSpec);
         }
+        if (problem == null || problem.getSolutions() == null) return null;
+        for (DSAProblem.Solution solution : problem.getSolutions()) {
+            if (solution != null && solution.getLanguage() != null
+                    && solution.getLanguage().equalsIgnoreCase(language)
+                    && solution.getCode() != null && !solution.getCode().trim().isEmpty()) {
+                return solution.getCode();
+            }
+        }
+        return null;
     }
 
     private void resetCode() {
@@ -1844,7 +2012,14 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
             .setTitle("Reset Code")
             .setMessage("Reset to starter code? Your changes will be lost.")
             .setPositiveButton("Reset", (dialog, which) -> {
-                loadStarterCode();
+                // Drafts autosave on every edit. Remove this one before loading so Reset
+                // restores the generated starter instead of reading the same saved draft.
+                if (problemId != null) {
+                    codeDrafts.edit().remove(draftKey(problemId, currentLanguage)).apply();
+                }
+                String starterCode = DsaStarterCode.forProblem(this, currentLanguage, problemId, problemSpec);
+                currentCode = starterCode;
+                codeEditor.setText(starterCode);
                 Toast.makeText(this, "Code reset", Toast.LENGTH_SHORT).show();
             })
             .setNegativeButton("Cancel", null)
@@ -1852,6 +2027,14 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
     }
 
     private void showTestCases() {
+        if (testCases.isEmpty()) {
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Test Cases")
+                    .setMessage("Examples are not available for this problem yet.")
+                    .setPositiveButton("OK", null)
+                    .show();
+            return;
+        }
         androidx.appcompat.app.AlertDialog.Builder builder =
             new androidx.appcompat.app.AlertDialog.Builder(this);
         builder.setTitle("Test Cases");
@@ -1861,26 +2044,31 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(16, 16, 16, 16);
 
+        int visibleCaseNumber = 0;
         for (int i = 0; i < testCases.size(); i++) {
             DSAProblem.TestCase tc = testCases.get(i);
+            if (!tc.isSample()) continue;
+            visibleCaseNumber++;
 
             TextView tvTestCase = new TextView(this);
-            tvTestCase.setText("Test Case " + (i + 1) + ":\n" +
-                "Input: " + tc.getInput() + "\n" +
-                "Expected: " + tc.getExpectedOutput() + "\n" +
-                (tc.getExplanation() != null ? "Explanation: " + tc.getExplanation() + "\n" : "") +
-                (tc.isSample() ? "(Sample)" : "(Hidden)"));
-            tvTestCase.setTextSize(12);
+            tvTestCase.setText("Example " + visibleCaseNumber + "\n"
+                    + "Input (stdin):\n" + tc.getInput() + "\n\n"
+                    + "Expected output:\n" + tc.getExpectedOutput() + "\n"
+                    + (tc.getExplanation() == null ? "" : "\n" + tc.getExplanation()));
+            tvTestCase.setTextSize(14);
+            tvTestCase.setTypeface(android.graphics.Typeface.MONOSPACE);
             tvTestCase.setPadding(0, 8, 0, 16);
-
-            if (tc.isSample()) {
-                tvTestCase.setTextColor(getColor(R.color.text_primary));
-            } else {
-                tvTestCase.setTextColor(getColor(R.color.text_secondary));
-            }
+            tvTestCase.setTextColor(getColor(R.color.text_primary));
 
             layout.addView(tvTestCase);
         }
+
+        TextView note = new TextView(this);
+        note.setText("The Run tab starts with the first example input. Edit it to try a custom case. Submit checks additional cases too.");
+        note.setTextSize(13);
+        note.setTextColor(getColor(R.color.text_secondary));
+        note.setPadding(0, 8, 0, 4);
+        layout.addView(note);
 
         scrollView.addView(layout);
         builder.setView(scrollView);
@@ -1888,25 +2076,33 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
         builder.show();
     }
 
-    private void updateUserProgress(boolean success) {
+    private void updateUserProgress(String submittedProblemId, String language, String sourceCode, boolean success) {
+        DsaProgressStore.recordSubmission(this, submittedProblemId, success);
         FirebaseUser user = auth.getCurrentUser();
-        if (user != null && problemId != null) {
+        if (user != null && submittedProblemId != null) {
             Map<String, Object> submission = new HashMap<>();
-            submission.put("problemId", problemId);
+            submission.put("problemId", submittedProblemId);
             submission.put("solved", success);
             submission.put("timestamp", new Date());
-            submission.put("language", currentLanguage);
-            submission.put("code", currentCode);
+            submission.put("language", language);
+            submission.put("code", sourceCode);
 
             db.collection("users").document(user.getUid())
                 .collection("dsa_submissions")
-                .document(problemId + "_" + System.currentTimeMillis())
+                .document(submittedProblemId + "_" + System.currentTimeMillis())
                 .set(submission)
                 .addOnSuccessListener(aVoid -> {
                     if (success) {
-                        Toast.makeText(this,
-                            "✅ Solution submitted! Progress saved.",
-                            Toast.LENGTH_SHORT).show();
+                        Map<String, Object> progress = new HashMap<>();
+                        progress.put("problemId", submittedProblemId);
+                        DSAProblem solvedProblem = StriverA2ZDatabase.getInstance().getProblemById(submittedProblemId);
+                        progress.put("topicId", solvedProblem == null ? "" : solvedProblem.getTopicId());
+                        progress.put("title", solvedProblem == null ? submittedProblemId : solvedProblem.getTitle());
+                        progress.put("solved", true);
+                        progress.put("updatedAt", new Date());
+                        progress.put("language", language);
+                        db.collection("users").document(user.getUid())
+                                .collection("dsa_progress").document(submittedProblemId).set(progress);
                     }
                 });
         }
@@ -1944,14 +2140,19 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
         } else if (id == R.id.menu_stats) {
             showStats();
             return true;
+        } else if (id == R.id.menu_notes) {
+            showNotes();
+            return true;
+        } else if (id == R.id.menu_bookmark) {
+            toggleBookmark();
+            return true;
         }
 
         return super.onOptionsItemSelected(item);
     }
 
     private void showHint() {
-        String hint = "Hint: Use a hash map to store numbers you've seen. " +
-            "For each number, check if (target - number) exists in the map.";
+        String hint = getHintForProblem(problemId);
 
         new androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("Problem Hint")
@@ -1961,20 +2162,71 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
     }
 
     private void openDiscussion() {
-        Toast.makeText(this, "Discussion forum coming soon!", Toast.LENGTH_SHORT).show();
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Discussion")
+                .setMessage("There is no discussion board connected to this problem yet.")
+                .setPositiveButton("OK", null).show();
+    }
+
+    private void showNotes() {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null || problemId == null) {
+            Toast.makeText(this, "Sign in to save problem notes", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        EditText input = new EditText(this);
+        input.setHint("Write a note for this problem");
+        input.setMinLines(4);
+        input.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        db.collection("users").document(user.getUid()).collection("problem_notes").document(problemId)
+                .get().addOnSuccessListener(snapshot -> {
+                    input.setText(snapshot.getString("note"));
+                    new androidx.appcompat.app.AlertDialog.Builder(this)
+                            .setTitle("Problem Notes").setView(input)
+                            .setPositiveButton("Save", (dialog, which) -> {
+                                Map<String, Object> note = new HashMap<>();
+                                note.put("note", input.getText().toString().trim());
+                                note.put("problemId", problemId);
+                                note.put("updatedAt", new Date());
+                                db.collection("users").document(user.getUid()).collection("problem_notes")
+                                        .document(problemId).set(note)
+                                        .addOnSuccessListener(unused -> Toast.makeText(this, "Note saved", Toast.LENGTH_SHORT).show())
+                                        .addOnFailureListener(error -> Toast.makeText(this,
+                                                "Could not save note: " + error.getMessage(), Toast.LENGTH_LONG).show());
+                            }).setNegativeButton("Cancel", null).show();
+                }).addOnFailureListener(error -> Toast.makeText(this,
+                        "Could not load note: " + error.getMessage(), Toast.LENGTH_LONG).show());
+    }
+
+    private void toggleBookmark() {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null || problemId == null) {
+            Toast.makeText(this, "Sign in to save bookmarks", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        com.google.firebase.firestore.DocumentReference bookmark = db.collection("users").document(user.getUid())
+                .collection("bookmarks").document(problemId);
+        bookmark.get().addOnSuccessListener(snapshot -> {
+            if (snapshot.exists() && !Boolean.FALSE.equals(snapshot.getBoolean("bookmarked"))) {
+                bookmark.delete().addOnSuccessListener(unused -> Toast.makeText(this,
+                        "Bookmark removed", Toast.LENGTH_SHORT).show());
+            } else {
+                Map<String, Object> data = new HashMap<>();
+                data.put("problemId", problemId);
+                data.put("topicId", problem == null || problem.getTopicId() == null
+                        ? "" : problem.getTopicId());
+                data.put("title", problem == null ? problemId : problem.getTitle());
+                data.put("bookmarked", true);
+                data.put("timestamp", new Date());
+                bookmark.set(data).addOnSuccessListener(unused -> Toast.makeText(this,
+                        "Bookmarked", Toast.LENGTH_SHORT).show());
+            }
+        }).addOnFailureListener(error -> Toast.makeText(this,
+                "Could not update bookmark: " + error.getMessage(), Toast.LENGTH_LONG).show());
     }
 
     private void showExplanation() {
-        String explanation = "Problem: Two Sum\n\n" +
-            "Optimal Solution (O(n) time, O(n) space):\n" +
-            "1. Create a hash map to store numbers and their indices\n" +
-            "2. Iterate through the array\n" +
-            "3. For each number, calculate complement = target - number\n" +
-            "4. If complement exists in map, return [map[complement], current_index]\n" +
-            "5. Otherwise, add number to map with its index\n\n" +
-            "Example: nums = [2,7,11,15], target = 9\n" +
-            "• i=0: complement=7, not in map → map={2:0}\n" +
-            "• i=1: complement=2, found in map → return [0,1]";
+        String explanation = getExplanationForProblem(problemId);
 
         new androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("Solution Explanation")
@@ -1983,39 +2235,90 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
             .show();
     }
 
+    private String getHintForProblem(String id) {
+        if (id == null) return "Open the Problem tab and follow its input/output contract.";
+        switch (id) {
+            case "two-sum": return "Scan once and store each value's index. Before storing the current value, check whether its complement has appeared.";
+            case "best-time-stock": return "Track the lowest price seen so far and compare each day's sell price against it.";
+            case "max-subarray": return "At each index, decide whether to extend the current subarray or start a new one.";
+            case "contains-duplicate": return "A set can tell you whether a value has already appeared.";
+            case "product-array": return "Build products from the left and right without dividing; each answer is prefix × suffix.";
+            case "max-product-subarray": return "A negative value can swap the best and worst products, so track both at every index.";
+            case "find-min-rotated-sorted": return "Compare the middle value with the right boundary to choose the half that contains the rotation point.";
+            case "search-rotated-sorted": return "At least one half around the middle remains sorted. Identify it, then check whether the target lies inside it.";
+            case "3sum": return "Sort first, fix one value, then move two pointers inward; skip duplicate values to avoid repeated triplets.";
+            case "container-most-water": return "Start at both ends. After measuring the area, move the pointer at the shorter wall.";
+            case "next-permutation": return "Find the rightmost increasing pair, swap the pivot with the next larger suffix value, then reverse the suffix.";
+            case "merge-intervals": return "Sort by start position and extend the last output interval whenever the next interval overlaps.";
+            case "set-matrix-zeroes": return "Record which rows and columns contain zero before changing any cells.";
+            case "rotate-image": return "Transpose the square matrix, then reverse each row.";
+            case "spiral-matrix": return "Keep top, bottom, left, and right boundaries; shrink them after each side is visited.";
+            case "reverse-list": return "Walk the list once while redirecting each node's next pointer to the previous node.";
+            case "detect-cycle": return "Move one pointer by one step and another by two; a meeting proves a cycle exists.";
+            case "merge-two-sorted-lists": return "Use a dummy head and repeatedly attach the smaller current node.";
+            case "remove-nth-node": return "Keep two pointers a fixed k-node gap apart so the first reaches the end as the second reaches the target's predecessor.";
+            case "add-two-numbers": return "Add corresponding digits plus carry, writing each result digit before moving to the next pair.";
+            case "intersection-two-lists": return "Switch each pointer to the other list's head after it ends; both then travel the same total distance.";
+            case "palindrome-linked-list": return "Find the midpoint, reverse the second half, then compare both halves.";
+            case "max-depth": return "The depth of a node is one plus the greater depth of its children.";
+            case "validate-bst": return "Validate each node against an allowed lower and upper bound, not just its direct children.";
+            case "invert-binary-tree": return "Swap the left and right children at every node.";
+            case "binary-tree-level-order": return "Use a queue and append each node's children after visiting it.";
+            case "lowest-common-ancestor": return "In a BST, the split point where p and q fall on opposite sides is their lowest common ancestor.";
+            case "subtree-of-another-tree": return "Try each node with the candidate root value, then compare the two trees structurally.";
+            case "construct-binary-tree": return "Preorder identifies the next root; its inorder position separates the left and right subtrees.";
+            case "path-sum": return "Carry the remaining target down the tree and accept only when a leaf uses it exactly.";
+            case "clone-graph": return "Traverse with BFS or DFS and keep a map from each original node to its clone.";
+            case "course-schedule": return "Build prerequisite edges and use topological sorting; a cycle means not all courses can be completed.";
+            case "number-of-islands": return "When you find land, count one island and flood-fill its four-directionally connected cells.";
+            case "climbing-stairs": return "The ways to reach step n are the sum of the ways to reach n−1 and n−2.";
+            case "coin-change": return "For each amount, try every coin and keep the smallest reachable previous amount plus one.";
+            case "longest-increasing-subsequence": return "Maintain the smallest possible tail for each subsequence length using binary search.";
+            case "longest-substring": return "Use a sliding window and move its left edge past the last occurrence of any repeated character.";
+            case "longest-palindromic-substring": return "Expand from every odd and even center; keep the longest, preferring the leftmost on ties.";
+            case "valid-parentheses": return "Push opening brackets; each closing bracket must match the most recent opening bracket.";
+            case "queue-using-stacks": return "Use one stack for incoming values and another for outgoing values; transfer only when outgoing is empty.";
+            case "merge-sort": return "Split the array, sort both halves, and merge them in order.";
+            case "quick-sort": return "Partition around a pivot so smaller values are on one side and larger values on the other, then recurse.";
+            case "subsets": return "At each value, branch into including it or skipping it; include the empty subset.";
+            case "permutations": return "Choose one unused value at each depth, backtrack, and visit values in sorted order for lexicographic output.";
+            case "jump-game": return "Track the farthest reachable index and fail as soon as the current index is beyond it.";
+            case "binary-search": return "Compare the middle value with the target and discard the half that cannot contain it.";
+            case "number-of-1-bits": return "Repeatedly clear the lowest set bit with n = n & (n - 1), counting each operation.";
+            default: return "Use the input/output contract in the Problem tab, then choose an approach that fits the stated constraints.";
+        }
+    }
+
+    private String getExplanationForProblem(String id) {
+        String title = problem == null ? "DSA problem" : problem.getTitle();
+        String hint = getHintForProblem(id);
+        String input = problemSpec == null ? "See the Problem tab for the input/output contract."
+                : "Input: " + problemSpec.inputFormat + "\nOutput: " + problemSpec.outputFormat;
+        return title + "\n\nApproach\n" + hint + "\n\n" + input
+                + "\n\nTry the sample with Run, then use Submit to check every bundled case.";
+    }
+
     private void showStats() {
-        FirebaseUser user = auth.getCurrentUser();
-        if (user == null) return;
-
-        db.collection("users").document(user.getUid())
-            .collection("dsa_submissions")
-            .whereEqualTo("problemId", problemId)
-            .get()
-            .addOnSuccessListener(querySnapshot -> {
-                int totalAttempts = querySnapshot.size();
-                int successfulAttempts = 0;
-
-                for (DocumentSnapshot doc : querySnapshot.getDocuments()) {
-                    Boolean solved = doc.getBoolean("solved");
-                    if (solved != null && solved) {
-                        successfulAttempts++;
-                    }
-                }
-
-                String stats = "Your Stats for this problem:\n\n" +
-                    "Total Attempts: " + totalAttempts + "\n" +
-                    "Successful: " + successfulAttempts + "\n" +
-                    "Success Rate: " + (totalAttempts > 0 ?
-                    String.format("%.1f%%", (successfulAttempts * 100.0 / totalAttempts)) : "0%");
-
-                new androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle("Problem Statistics")
-                    .setMessage(stats)
-                    .setPositiveButton("OK", null)
-                    .show();
-            });
+        int attempts = DsaProgressStore.getAttempts(this, problemId);
+        int successfulAttempts = DsaProgressStore.getSuccessfulAttempts(this, problemId);
+        boolean solved = DsaProgressStore.isSolved(this, problemId);
+        String stats = "Your Stats for this problem:\n\n"
+                + "Submission attempts: " + attempts + "\n"
+                + "Accepted submissions: " + successfulAttempts + "\n"
+                + "Solved: " + (solved ? "Yes" : "Not yet") + "\n"
+                + "Success rate: " + (attempts > 0
+                    ? String.format(Locale.ROOT, "%.1f%%", successfulAttempts * 100.0 / attempts) : "0.0%")
+                + "\n\nSaved on this device.";
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Problem Statistics")
+                .setMessage(stats)
+                .setPositiveButton("OK", null)
+                .show();
     }
     private String wrapCodeForExecution(String code, String language) {
+        if (!"two-sum".equals(problemId) || "javascript".equals(language)) {
+            return code;
+        }
         switch (language) {
             case "java":
                 // Ensure we have a valid Java class structure
@@ -2096,53 +2399,33 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
                 return code;
         }
     }
-    private String executeThroughPiston(String code, String language) throws Exception {
-        LanguageConfig config = languageConfigs.get(language);
-        if (config == null) {
-            throw new Exception("Unsupported language: " + language);
-        }
-
-        // Create the request body for Piston API
+    private Map<String, Object> executeThroughPiston(String code, String language, String stdin) throws Exception {
         Map<String, Object> requestBody = new HashMap<>();
-        requestBody.put("language", config.compilerLanguage);
-        requestBody.put("version", getLanguageVersion(config.compilerLanguage));
-
-        // Wrap code with proper structure for execution
-        String wrappedCode = wrapCodeForExecution(code, language);
-
-        // Create files array
-        List<Map<String, String>> files = new ArrayList<>();
-        Map<String, String> file = new HashMap<>();
-        file.put("name", config.fileName);
-        file.put("content", wrappedCode);
-        files.add(file);
-
-        requestBody.put("files", files);
-// Check if Java code has main method
-        if (language.equals("java") && !code.contains("public static void main")) {
-            // For Java without main method, wrap it in a Main class
-            file.put("name", "Main.java");
-            file.put("content", createCompleteJavaProgram(code));
-        } else {
-            file.put("name", config.fileName);
-            file.put("content", wrapCodeForExecution(code, language));
-        }
-
-        files.add(file);
-        requestBody.put("files", files);
-        // Use Retrofit client (you have this in your PistonApi interface)
+        requestBody.put("language_id", getJudge0LanguageId(language));
+        requestBody.put("source_code", code);
+        requestBody.put("stdin", stdin == null ? "" : stdin);
         try {
-            PistonApi api = PistonClient.getClient().create(PistonApi.class);
+            Judge0Api api = PistonClient.getClient().create(Judge0Api.class);
             retrofit2.Response<Map<String, Object>> response = api.executeCode(requestBody).execute();
 
             if (response.isSuccessful() && response.body() != null) {
-                Map<String, Object> result = response.body();
-                return parsePistonResponse(result);
+                return response.body();
             } else {
-                throw new Exception("API request failed: " + response.code());
+                throw new Exception("Judge service returned HTTP " + response.code());
             }
         } catch (Exception e) {
             throw new Exception("Execution failed: " + e.getMessage());
+        }
+    }
+
+    private int getJudge0LanguageId(String language) throws Exception {
+        switch (normalizeLanguage(language)) {
+            case "java": return 62;
+            case "python": return 71;
+            case "cpp": return 54;
+            case "c": return 50;
+            case "javascript": return 63;
+            default: throw new Exception("Unsupported language: " + language);
         }
     }
     private String createCompleteJavaProgram(String solutionCode) {
@@ -2232,42 +2515,31 @@ public class DSASpecificCompilerActivity extends AppCompatActivity {
     private String parsePistonResponse(Map<String, Object> response) {
         try {
             StringBuilder output = new StringBuilder();
-
-            // Piston API returns a "run" object
-            if (response.containsKey("run")) {
-                Map<String, Object> run = (Map<String, Object>) response.get("run");
-
-                output.append("=== EXECUTION RESULT ===\n\n");
-
-                if (run.containsKey("stdout") && run.get("stdout") != null) {
-                    String stdout = run.get("stdout").toString();
-                    if (!stdout.trim().isEmpty()) {
-                        output.append("Output:\n").append(stdout).append("\n\n");
-                    }
-                }
-
-                if (run.containsKey("stderr") && run.get("stderr") != null) {
-                    String stderr = run.get("stderr").toString();
-                    if (!stderr.trim().isEmpty()) {
-                        output.append("Errors:\n").append(stderr).append("\n\n");
-                    }
-                }
-
-                if (run.containsKey("code")) {
-                    int exitCode = ((Number) run.get("code")).intValue();
-                    output.append("Exit Code: ").append(exitCode).append("\n\n");
-
-                    if (exitCode == 0) {
-                        output.append("✅ Execution successful!\n");
-                    } else {
-                        output.append("❌ Execution failed!\n");
-                    }
+            output.append("=== EXECUTION RESULT ===\n\n");
+            appendJudgeOutput(output, "Output", response.get("stdout"));
+            appendJudgeOutput(output, "Compile output", response.get("compile_output"));
+            appendJudgeOutput(output, "Errors", response.get("stderr"));
+            Object status = response.get("status");
+            if (status instanceof Map) {
+                Object description = ((Map<?, ?>) status).get("description");
+                Object statusId = ((Map<?, ?>) status).get("id");
+                if (statusId instanceof Number && ((Number) statusId).intValue() == 3) {
+                    output.append("Status: Execution completed (not judged)\n");
+                    output.append("✅ Execution successful!\n");
+                    output.append("Expected output was not checked against test cases.\n");
+                } else {
+                    output.append("Status: ").append(description == null ? "Unknown" : description).append("\n");
                 }
             }
-
             return output.toString();
         } catch (Exception e) {
             return "Error parsing response: " + e.getMessage();
+        }
+    }
+
+    private void appendJudgeOutput(StringBuilder output, String label, Object value) {
+        if (value != null && !value.toString().trim().isEmpty()) {
+            output.append(label).append(":\n").append(value).append("\n\n");
         }
     }
     @Override

@@ -10,12 +10,16 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
-import androidx.recyclerview.widget.*;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import com.example.codedeeply.R;
 import com.example.codedeeply.auth.LoginActivity;
 import com.example.codedeeply.dsa.DSAHomeActivity;
 import com.example.codedeeply.model.Language;
+import com.example.codedeeply.navigation.AppNavigator;
+import com.example.codedeeply.util.AccountDataSync;
+import com.example.codedeeply.util.AccountPreferences;
 import com.example.codedeeply.tutorial.TutorialActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseAuth;
@@ -30,7 +34,6 @@ public class HomeActivity extends AppCompatActivity {
     private FirebaseAuth auth;
     private FirebaseFirestore db;
     private TextView welcomeTextView;
-    private TextView tvProgressPercent, tvQuizCount, tvExecutionCount;
     private EditText etSearch;
     private View layoutSearch;
     private SwipeRefreshLayout swipeRefresh;
@@ -56,23 +59,28 @@ public class HomeActivity extends AppCompatActivity {
         updateStats();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        AccountDataSync.syncNow(this);
+    }
+
     private void initializeViews() {
         welcomeTextView = findViewById(R.id.tvWelcome);
-        tvProgressPercent = findViewById(R.id.tvProgressPercent);
-        tvQuizCount = findViewById(R.id.tvQuizCount);
-        tvExecutionCount = findViewById(R.id.tvExecutionCount);
         etSearch = findViewById(R.id.etSearch);
         layoutSearch = findViewById(R.id.layoutSearch);
         swipeRefresh = findViewById(R.id.swipeRefresh);
 
         // Toolbar icons
         ImageView ivSearch = findViewById(R.id.ivSearch);
-        ImageView ivNotification = findViewById(R.id.ivNotification);
+        ImageView ivProfile = findViewById(R.id.ivProfile);
 
         ivSearch.setOnClickListener(v -> toggleSearch());
-        ivNotification.setOnClickListener(v -> showNotifications());
+        ivProfile.setOnClickListener(v -> showProfile());
 
-        findViewById(R.id.tvViewAll).setOnClickListener(v -> showAllLanguages());
+        findViewById(R.id.btnStartLearning).setOnClickListener(v -> openCompiler());
+        findViewById(R.id.btnOpenProjects).setOnClickListener(v -> AppNavigator.openWebBuilder(this));
+        findViewById(R.id.btnExploreDsa).setOnClickListener(v -> AppNavigator.openDsaHome(this));
     }
 
     private void setupToolbar() {
@@ -87,12 +95,21 @@ public class HomeActivity extends AppCompatActivity {
         FirebaseUser currentUser = auth.getCurrentUser();
 
         if (currentUser == null) {
-            startActivity(new Intent(this, LoginActivity.class));
-            finish();
             return;
         }
 
-        welcomeTextView.setText("Welcome, " + currentUser.getEmail());
+        String displayName = currentUser.getDisplayName();
+        if (displayName == null || displayName.trim().isEmpty()) {
+            displayName = getIntent().getStringExtra("display_name");
+        }
+        if (displayName == null || displayName.trim().isEmpty()) {
+            displayName = null;
+        }
+        if (displayName == null) {
+            welcomeTextView.setText("Welcome back!");
+        } else {
+            welcomeTextView.setText("Welcome, " + displayName + "!");
+        }
 
         db.collection("users").document(currentUser.getUid())
             .get()
@@ -109,18 +126,12 @@ public class HomeActivity extends AppCompatActivity {
 
     private void setupLanguageList() {
         RecyclerView recyclerView = findViewById(R.id.rvLanguages);
-        recyclerView.setLayoutManager(new GridLayoutManager(this, 2));
-
-        int spacingInPixels = getResources().getDimensionPixelSize(R.dimen.grid_spacing);
-        recyclerView.addItemDecoration(new GridSpacingItemDecoration(2, spacingInPixels, true));
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
 
         loadLanguages();
 
         adapter = new LanguageAdapter(languageList, language -> {
-            Intent intent = new Intent(this, LanguageDetailActivity.class);
-            intent.putExtra("language", language.getName());
-            intent.putExtra("language_icon", language.getIconResId());
-            startActivity(intent);
+            AppNavigator.openLanguageDetail(this, language.getName(), language.getIconResId());
         });
 
         recyclerView.setAdapter(adapter);
@@ -177,54 +188,24 @@ public class HomeActivity extends AppCompatActivity {
 
     private void setupBottomNavigation() {
         BottomNavigationView bottomNav = findViewById(R.id.bottomNavigation);
-        bottomNav.setOnNavigationItemSelectedListener(item -> {
-            int id = item.getItemId();
-
-            if (id == R.id.nav_home) {
-                // Already on home
-                return true;
-            } else if (id == R.id.nav_dsa_home) {
-                // Navigate to DSA Home
-                Intent intent = new Intent(this, DSAHomeActivity.class);
-                startActivity(intent);
-                return true;
-            } else if (id == R.id.nav_practice) {
-                // Open Practice (Compiler)
-                openCompiler();
-                return true;
-
-            } else if (id == R.id.nav_quiz) {
-                openQuizzes();
-                return true;
-            } else if (id == R.id.nav_profile) {
-                showProfile();
-                return true;
-            }
-            return false;
-        });
+        AppNavigator.connectMainNavigation(this, bottomNav, R.id.nav_home);
     }
     private void loadLanguages() {
         languageList.clear();
 
-        // Add languages with appropriate colors
-        languageList.add(new Language("Python", "Easy to learn, versatile", R.drawable.ic_python, 4.5f, 1, "General"));
-        languageList.add(new Language("Java", "Object-oriented, platform independent", R.drawable.ic_java, 4.2f, 3, "General"));
-        languageList.add(new Language("JavaScript", "Web development, dynamic", R.drawable.ic_javascript, 4.3f, 2, "Web"));
-        languageList.add(new Language("C++", "High performance, systems programming", R.drawable.ic_cpp, 4.0f, 4, "Systems"));
-        languageList.add(new Language("C", "Foundational, low-level", R.drawable.ic_c, 3.8f, 4, "Systems"));
-        languageList.add(new Language("HTML", "Web page structure", R.drawable.ic_html, 4.5f, 1, "Web"));
-        languageList.add(new Language("CSS", "Web styling", R.drawable.ic_css, 4.4f, 2, "Web"));
-        languageList.add(new Language("SQL", "Database management", R.drawable.ic_sql, 4.1f, 2, "Database"));
-
-        if (adapter != null) {
-            adapter.notifyDataSetChanged();
-        }
+        // Keep a stable source list so repeated searches never discard items.
+        languageList.add(new Language("Python", "Easy to learn, versatile", R.drawable.ic_python, 0f, 1, "General"));
+        languageList.add(new Language("Java", "Object-oriented, platform independent", R.drawable.ic_java, 0f, 3, "General"));
+        languageList.add(new Language("JavaScript", "Web development, dynamic", R.drawable.ic_javascript, 0f, 2, "Web"));
+        languageList.add(new Language("C++", "High performance, systems programming", R.drawable.ic_cpp, 0f, 4, "Systems"));
+        languageList.add(new Language("C", "Foundational, low-level", R.drawable.ic_c, 0f, 4, "Systems"));
+        languageList.add(new Language("HTML", "Web page structure", R.drawable.ic_html, 0f, 1, "Web"));
+        languageList.add(new Language("CSS", "Web styling", R.drawable.ic_css, 0f, 2, "Web"));
+        languageList.add(new Language("SQL", "Database management", R.drawable.ic_sql, 0f, 2, "Database"));
+        if (adapter != null) adapter.setLanguages(languageList);
     }
     private void updateStats() {
-        // For demo purposes - in real app, fetch from Firestore
-        tvProgressPercent.setText("65%");
-        tvQuizCount.setText("8");
-        tvExecutionCount.setText("42");
+        // Dashboard metrics are omitted until backed by real user progress.
     }
 
 
@@ -235,11 +216,7 @@ public class HomeActivity extends AppCompatActivity {
             .setTitle("Logout")
             .setMessage("Are you sure you want to logout?")
             .setPositiveButton("Logout", (dialog, which) -> {
-                auth.signOut();
-                Intent intent = new Intent(this, LoginActivity.class);
-                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                startActivity(intent);
-                finish();
+                AppNavigator.logout(this);
             })
             .setNegativeButton("Cancel", null)
             .show();
@@ -248,14 +225,13 @@ public class HomeActivity extends AppCompatActivity {
     private void showProfile() {
         FirebaseUser user = auth.getCurrentUser();
         if (user != null) {
-            String message = "Name: " + userName + "\n" +
-                "Email: " + user.getEmail() + "\n" +
-                "User ID: " + user.getUid().substring(0, 8) + "...";
+            String message = "Name: " + userName + "\n" + "Email: " + user.getEmail();
 
             new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("Profile Information")
                 .setMessage(message)
-                .setPositiveButton("OK", null)
+                .setPositiveButton("Close", null)
+                .setNeutralButton("Log out", (dialog, which) -> handleLogout())
                 .show();
         }
     }
@@ -265,37 +241,26 @@ public class HomeActivity extends AppCompatActivity {
         startActivity(intent);
     }
 
-    private void showNotifications() {
-        // Implement notifications
-        android.widget.Toast.makeText(this, "No new notifications", android.widget.Toast.LENGTH_SHORT).show();
-    }
-
-    private void showAllLanguages() {
-        // Show all languages (already showing)
-        android.widget.Toast.makeText(this, "Showing all languages", android.widget.Toast.LENGTH_SHORT).show();
-    }
-
     private void showTutorials() {
         Intent intent = new Intent(this, TutorialActivity.class);
         startActivity(intent);
     }
 
     private void openCompiler() {
-        Intent intent = new Intent(this, com.example.codedeeply.compiler.CompilerActivity.class);
-        intent.putExtra("language", "python");
-        startActivity(intent);
+        String language = AccountPreferences.get(this, "dsa_local_settings")
+                .getString("default_language", "Java");
+        AppNavigator.openCompiler(this, language.toLowerCase(Locale.ROOT), null);
     }
 
     private void openQuizzes() {
-        Intent intent = new Intent(this, com.example.codedeeply.quiz.QuizActivity.class);
-        startActivity(intent);
+        AppNavigator.openQuiz(this, "General");
     }
 
     @Override
     protected void onStart() {
         super.onStart();
         if (auth.getCurrentUser() == null) {
-            startActivity(new Intent(this, LoginActivity.class));
+            AppNavigator.openLogin(this);
             finish();
         }
     }

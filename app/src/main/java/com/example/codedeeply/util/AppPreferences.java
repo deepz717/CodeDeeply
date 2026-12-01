@@ -2,7 +2,6 @@ package com.example.codedeeply.util;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.preference.PreferenceManager;
 
 public class AppPreferences {
 
@@ -10,13 +9,13 @@ public class AppPreferences {
     private SharedPreferences preferences;
 
     private AppPreferences(Context context) {
-        preferences = PreferenceManager.getDefaultSharedPreferences(context);
+        preferences = AccountPreferences.get(context, "app_preferences");
     }
 
     public static synchronized AppPreferences getInstance(Context context) {
-        if (instance == null) {
-            instance = new AppPreferences(context.getApplicationContext());
-        }
+        // Resolve the active UID on every access so signing out and switching
+        // accounts cannot keep a stale preferences object alive.
+        instance = new AppPreferences(context.getApplicationContext());
         return instance;
     }
 
@@ -54,11 +53,39 @@ public class AppPreferences {
 
     // Progress Tracking
     public void setLanguageProgress(String language, int progress) {
-        preferences.edit().putInt("progress_" + language.toLowerCase(), progress).apply();
+        preferences.edit().putInt("progress_" + normalizeLanguage(language), progress).apply();
     }
 
     public int getLanguageProgress(String language) {
-        return preferences.getInt("progress_" + language.toLowerCase(), 0);
+        return preferences.getInt("progress_" + normalizeLanguage(language), 0);
+    }
+
+    public void setTutorialCompleted(String language, boolean completed) {
+        preferences.edit().putBoolean("tutorial_completed_" + normalizeLanguage(language), completed).apply();
+        refreshLanguageProgress(language);
+    }
+
+    public boolean isTutorialCompleted(String language) {
+        return preferences.getBoolean("tutorial_completed_" + normalizeLanguage(language), false);
+    }
+
+    public void setQuizCompleted(String language, boolean completed) {
+        preferences.edit().putBoolean("quiz_completed_" + normalizeLanguage(language), completed).apply();
+        refreshLanguageProgress(language);
+    }
+
+    public boolean isQuizCompleted(String language) {
+        return preferences.getBoolean("quiz_completed_" + normalizeLanguage(language), false);
+    }
+
+    private void refreshLanguageProgress(String language) {
+        int completedModules = (isTutorialCompleted(language) ? 1 : 0)
+                + (isQuizCompleted(language) ? 1 : 0);
+        setLanguageProgress(language, completedModules * 50);
+    }
+
+    private String normalizeLanguage(String language) {
+        return language == null ? "general" : language.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     public void setLastOpenedLanguage(String language) {

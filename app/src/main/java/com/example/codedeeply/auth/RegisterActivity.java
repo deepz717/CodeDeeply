@@ -2,16 +2,22 @@ package com.example.codedeeply.auth;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.util.Log;
 import android.widget.*;
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.codedeeply.R;
+import com.example.codedeeply.navigation.AppNavigator;
 import com.example.codedeeply.home.HomeActivity;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
 import com.google.firebase.auth.FirebaseAuthUserCollisionException;
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.UserProfileChangeRequest;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.HashMap;
@@ -23,6 +29,8 @@ public class RegisterActivity extends AppCompatActivity {
     private FirebaseFirestore db;
     private EditText nameEditText, emailEditText, passwordEditText;
     private Button registerButton;
+    private CheckBox termsCheckBox;
+    private TextView passwordStrengthView, termsLabelView, termsErrorView;
     private LinearProgressIndicator progressIndicator;
 
     @Override
@@ -43,17 +51,59 @@ public class RegisterActivity extends AppCompatActivity {
         passwordEditText = findViewById(R.id.etPassword);
         registerButton = findViewById(R.id.btnRegister);
         progressIndicator = findViewById(R.id.progressIndicator);
+        termsCheckBox = findViewById(R.id.cbTerms);
+        termsLabelView = findViewById(R.id.tvTermsLabel);
+        termsErrorView = findViewById(R.id.tvTermsError);
+        passwordStrengthView = findViewById(R.id.tvPasswordStrength);
 
         progressIndicator.setVisibility(android.view.View.GONE);
+        termsErrorView.setVisibility(android.view.View.GONE);
+        passwordEditText.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                updatePasswordStrength(s.toString());
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+        updatePasswordStrength("");
     }
 
     private void setupClickListeners() {
         registerButton.setOnClickListener(v -> attemptRegistration());
+        termsLabelView.setOnClickListener(v -> termsCheckBox.setChecked(!termsCheckBox.isChecked()));
+        termsCheckBox.setOnCheckedChangeListener((buttonView, isChecked) ->
+                termsErrorView.setVisibility(isChecked ? android.view.View.GONE : android.view.View.VISIBLE));
+    }
+
+    private void updatePasswordStrength(String password) {
+        if (TextUtils.isEmpty(password)) {
+            passwordStrengthView.setText("Not set");
+            passwordStrengthView.setTextColor(getColor(R.color.text_secondary));
+            return;
+        }
+        int score = 0;
+        if (password.length() >= 8) score++;
+        if (password.length() >= 12) score++;
+        if (password.matches(".*[a-z].*")) score++;
+        if (password.matches(".*[A-Z].*")) score++;
+        if (password.matches(".*\\d.*")) score++;
+        if (password.matches(".*[^A-Za-z0-9].*")) score++;
+
+        if (password.length() < 6 || score <= 2) {
+            passwordStrengthView.setText("Weak");
+            passwordStrengthView.setTextColor(android.graphics.Color.parseColor("#B3261E"));
+        } else if (score <= 4) {
+            passwordStrengthView.setText("Fair");
+            passwordStrengthView.setTextColor(android.graphics.Color.parseColor("#9A6700"));
+        } else {
+            passwordStrengthView.setText("Strong");
+            passwordStrengthView.setTextColor(android.graphics.Color.parseColor("#2E7D32"));
+        }
     }
 
     private void attemptRegistration() {
         String name = nameEditText.getText().toString().trim();
-        String email = emailEditText.getText().toString().trim();
+        String email = emailEditText.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
         String password = passwordEditText.getText().toString().trim();
 
         if (!validateInputs(name, email, password)) {
@@ -107,10 +157,26 @@ public class RegisterActivity extends AppCompatActivity {
             passwordEditText.setError(null);
         }
 
+        boolean acceptedTerms = termsCheckBox.isChecked();
+        termsErrorView.setVisibility(acceptedTerms ? android.view.View.GONE : android.view.View.VISIBLE);
+        if (!acceptedTerms) isValid = false;
+
         return isValid;
     }
 
     private void createUserProfile(String name, String email, String userId) {
+        // Firebase Authentication is the source of truth for account creation. Keep the
+        // name there too so the app remains usable if optional Firestore profile sync is
+        // unavailable or takes a long time.
+        FirebaseUser firebaseUser = auth.getCurrentUser();
+        if (firebaseUser != null) {
+            UserProfileChangeRequest profile = new UserProfileChangeRequest.Builder()
+                .setDisplayName(name)
+                .build();
+            firebaseUser.updateProfile(profile).addOnFailureListener(error ->
+                Log.w("RegisterActivity", "Could not update the auth display name", error));
+        }
+
         Map<String, Object> user = new HashMap<>();
         user.put("name", name);
         user.put("email", email);
@@ -119,15 +185,17 @@ public class RegisterActivity extends AppCompatActivity {
 
         db.collection("users").document(userId)
             .set(user)
-            .addOnSuccessListener(aVoid -> {
-                showLoading(false);
-                navigateToHome();
-            })
             .addOnFailureListener(e -> {
-                showLoading(false);
-                Toast.makeText(this, "Profile creation failed: " + e.getMessage(),
+                Log.w("RegisterActivity", "Account was created but profile sync failed", e);
+                Toast.makeText(getApplicationContext(),
+                    "Account created, but profile sync failed. Check Firebase Firestore setup.",
                     Toast.LENGTH_LONG).show();
             });
+
+        // Do not hold the new account behind a Firestore write. The user can start
+        // learning immediately; Home falls back to the Firebase Auth display name.
+        showLoading(false);
+        navigateToHome(name);
     }
 
     private void handleRegistrationError(Exception exception) {
@@ -160,10 +228,7 @@ public class RegisterActivity extends AppCompatActivity {
         }
     }
 
-    private void navigateToHome() {
-        Intent intent = new Intent(this, HomeActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
-        finish();
+    private void navigateToHome(String displayName) {
+        AppNavigator.openAuthenticatedHome(this, displayName);
     }
 }

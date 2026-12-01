@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.codedeeply.R;
 import com.example.codedeeply.dsa.models.DSATopic;
 import com.google.android.material.progressindicator.CircularProgressIndicator;
+import java.util.ArrayList;
 import java.util.List;
 
 public class DSATopicAdapter extends RecyclerView.Adapter<DSATopicAdapter.TopicViewHolder> {
@@ -62,6 +63,12 @@ public class DSATopicAdapter extends RecyclerView.Adapter<DSATopicAdapter.TopicV
             }
         });
 
+        holder.btnLearn.setOnClickListener(v -> {
+            if (clickListener != null) {
+                clickListener.onTopicClick(topic);
+            }
+        });
+
         holder.ivBookmark.setOnClickListener(v -> {
             boolean isBookmarked = holder.ivBookmark.getTag() != null &&
                 (boolean) holder.ivBookmark.getTag();
@@ -82,8 +89,11 @@ public class DSATopicAdapter extends RecyclerView.Adapter<DSATopicAdapter.TopicV
     }
 
     public void updateTopics(List<DSATopic> newTopics) {
+        // The DSA home screen passes its backing filtered list here. Snapshot first so
+        // clearing the adapter list cannot also clear the source when both are aliased.
+        List<DSATopic> updatedTopics = new ArrayList<>(newTopics);
         topics.clear();
-        topics.addAll(newTopics);
+        topics.addAll(updatedTopics);
         notifyDataSetChanged();
     }
 
@@ -97,7 +107,7 @@ public class DSATopicAdapter extends RecyclerView.Adapter<DSATopicAdapter.TopicV
         TextView tvTitle, tvDescription, tvCategory, tvDifficulty, tvProgressText, tvProblemCount;
         ImageView ivIcon, ivBookmark, ivCompleted;
         CircularProgressIndicator progressIndicator;
-        Button btnPractice;
+        Button btnPractice, btnLearn;
         LinearLayout layoutDifficulty;
 
         public TopicViewHolder(@NonNull View itemView) {
@@ -115,6 +125,7 @@ public class DSATopicAdapter extends RecyclerView.Adapter<DSATopicAdapter.TopicV
             ivCompleted = itemView.findViewById(R.id.ivCompleted);
             progressIndicator = itemView.findViewById(R.id.progressIndicator);
             btnPractice = itemView.findViewById(R.id.btnPractice);
+            btnLearn = itemView.findViewById(R.id.btnLearn);
             layoutDifficulty = itemView.findViewById(R.id.layoutDifficulty);
         }
 

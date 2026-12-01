@@ -5,7 +5,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/background">
+    android:background="@color/background"
+    android:fitsSystemWindows="true">
 
     <!-- Toolbar -->
     <androidx.appcompat.widget.Toolbar
@@ -32,6 +33,8 @@
             android:text="Two Sum"
             android:textSize="18sp"
             android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:textColor="@color/text_primary" />
 
         <TextView
@@ -39,9 +42,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="public int[] twoSum(int[] nums, int target)"
-            android:textSize="14sp"
+            android:textSize="12sp"
             android:textColor="@color/text_secondary"
-            android:fontFamily="monospace"
+            android:fontFamily="sans-serif"
+            android:maxLines="2"
+            android:ellipsize="end"
             android:layout_marginTop="4dp"
             android:background="@color/surface_variant"
             android:padding="8dp"
@@ -102,15 +107,21 @@
             android:layout_height="wrap_content"
             android:layout_weight="1" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTestCases"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
             android:text="Test Cases"
             android:textSize="12sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:minWidth="0dp"
             android:layout_marginStart="8dp"
             app:icon="@drawable/ic_test"
+            app:iconSize="16dp"
             app:iconGravity="textStart"
+            app:iconPadding="4dp"
+            app:cornerRadius="10dp"
             style="@style/Widget.MaterialComponents.Button.TextButton" />
 
     </LinearLayout>
@@ -172,12 +183,41 @@
         android:orientation="vertical"
         android:visibility="gone">
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="4dp"
+            android:text="Code here"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium" />
+
         <com.example.codedeeply.editor.CodeEditorView
             android:id="@+id/codeEditor"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             tools:ignore="MissingClass" />
+
+        <EditText
+            android:id="@+id/etCustomInput"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="4dp"
+            android:background="@color/surface_variant"
+            android:fontFamily="monospace"
+            android:gravity="top|start"
+            android:hint="Program input (stdin) — edit to try your own case"
+            android:inputType="textMultiLine|textNoSuggestions"
+            android:padding="10dp"
+            android:scrollbars="vertical"
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_secondary"
+            android:textSize="12sp" />
 
         <!-- Action Buttons -->
         <LinearLayout
@@ -192,10 +232,18 @@
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:layout_weight="1"
-                android:text="Run Code"
+                android:text="Run"
                 android:textSize="14sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:minWidth="0dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
                 app:icon="@drawable/ic_play"
+                app:iconSize="18dp"
                 app:iconGravity="textStart"
+                app:iconPadding="6dp"
+                app:cornerRadius="12dp"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
 
             <com.google.android.material.button.MaterialButton
@@ -205,32 +253,64 @@
                 android:layout_weight="1"
                 android:text="Submit"
                 android:textSize="14sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:minWidth="0dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
                 android:layout_marginStart="8dp"
                 app:icon="@drawable/ic_submit"
+                app:iconSize="18dp"
                 app:iconGravity="textStart"
+                app:iconPadding="6dp"
+                app:cornerRadius="12dp"
                 style="@style/Widget.MaterialComponents.Button" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="10dp"
+            android:background="@color/surface">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSolution"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
                 android:text="Solution"
-                android:textSize="14sp"
-                android:layout_marginStart="8dp"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:minWidth="0dp"
                 app:icon="@drawable/ic_solution"
+                app:iconSize="18dp"
                 app:iconGravity="textStart"
-                style="@style/Widget.MaterialComponents.Button.TextButton" />
+                app:iconPadding="6dp"
+                app:cornerRadius="10dp"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnReset"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
                 android:text="Reset"
-                android:textSize="14sp"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:minWidth="0dp"
                 android:layout_marginStart="8dp"
                 app:icon="@drawable/ic_reset"
+                app:iconSize="18dp"
                 app:iconGravity="textStart"
-                style="@style/Widget.MaterialComponents.Button.TextButton" />
+                app:iconPadding="6dp"
+                app:cornerRadius="10dp"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
 
         </LinearLayout>
 

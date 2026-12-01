@@ -8,4 +8,17 @@
     <string name="medium">Medium</string>
     <string name="hard">Hard</string>
     <string name="expert">Expert</string>
+    <string name="login">Login</string>
+    <string name="signing_in">Please wait…</string>
+    <string name="google_sign_in_setup_required">Google sign-in needs the latest Firebase config. Add the app SHA fingerprints and replace google-services.json.</string>
+    <string name="google_sign_in_failed">Google sign-in did not complete. Check Firebase Google provider setup and try again.</string>
+    <string name="google_sign_in_no_account">No Google account was available on this device. Add a Google account in Android Settings, then try again.</string>
+    <string name="default_user_name">CodeDeeply learner</string>
+    <string name="password_reset_sent">If an account exists, a password reset email has been sent.</string>
+    <string name="password_reset_failed">Could not send the reset email. Check your connection and try again.</string>
+    <string name="auth_generic_error">Sign-in failed. Check your connection and try again.</string>
+    <string name="auth_user_missing">No account was found. Create an account first.</string>
+    <string name="auth_invalid_credentials">The sign-in details are invalid. Check them and try again.</string>
+    <string name="auth_account_exists">An account already exists with this sign-in method. Try the provider you used before.</string>
+    <string name="auth_rate_limited">Too many attempts. Wait a while and try again.</string>
 </resources>

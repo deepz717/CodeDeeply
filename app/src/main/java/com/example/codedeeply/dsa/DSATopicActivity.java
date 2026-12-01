@@ -12,6 +12,7 @@ import com.example.codedeeply.R;
 import com.example.codedeeply.dsa.adapters.DSAProblemAdapter;
 import com.example.codedeeply.dsa.data.DsaDataRepository;
 import com.example.codedeeply.dsa.data.StriverA2ZDatabase;
+import com.example.codedeeply.dsa.execution.DsaProgressStore;
 import com.example.codedeeply.dsa.models.DSAProblem;
 import com.example.codedeeply.dsa.models.DSATopic;
 import com.example.codedeeply.dsa.navigation.DsaNavigationHelper;
@@ -19,6 +20,8 @@ import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.google.android.material.tabs.TabLayout;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.*;
 
@@ -36,6 +39,8 @@ public class DSATopicActivity extends AppCompatActivity implements DSAProblemAda
     private DSATopic currentTopic;
     private List<DSAProblem> problems = new ArrayList<>();
     private DSAProblemAdapter problemAdapter;
+    private FirebaseAuth auth;
+    private FirebaseFirestore firestore;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,6 +54,8 @@ public class DSATopicActivity extends AppCompatActivity implements DSAProblemAda
         }
 
         dataRepo = DsaDataRepository.getInstance();
+        auth = FirebaseAuth.getInstance();
+        firestore = FirebaseFirestore.getInstance();
         initializeViews();
         setupToolbar();
         setupRecyclerView();
@@ -99,6 +106,11 @@ public class DSATopicActivity extends AppCompatActivity implements DSAProblemAda
         if (problemsList != null && !problemsList.isEmpty()) {
             problems.clear();
             problems.addAll(problemsList);
+            int solvedCount = 0;
+            for (DSAProblem problem : problems) {
+                problem.setSolved(DsaProgressStore.isSolved(this, problem.getId()));
+                if (problem.isSolved()) solvedCount++;
+            }
             problemAdapter.updateList(problems);
 
             // Update UI with topic info
@@ -111,6 +123,9 @@ public class DSATopicActivity extends AppCompatActivity implements DSAProblemAda
                     "Beginner");
                 currentTopic.setProblemCount(problems.size());
             }
+            currentTopic.setProblemCount(problems.size());
+            currentTopic.setSolvedCount(solvedCount);
+            currentTopic.updateProgress();
 
             updateTopicUI();
             updateEmptyState();
@@ -148,6 +163,10 @@ public class DSATopicActivity extends AppCompatActivity implements DSAProblemAda
             case "trees": return "Master tree traversal and manipulation";
             case "graphs": return "Master graph algorithms";
             case "dp": return "Master optimization techniques";
+            case "recursion": return "Explore recursive search and backtracking";
+            case "greedy": return "Choose locally optimal steps to reach a global solution";
+            case "searching": return "Find values efficiently in ordered data";
+            case "bit": return "Work directly with binary representations";
             default: return "Practice problems for " + topicId;
         }
     }
@@ -160,10 +179,12 @@ public class DSATopicActivity extends AppCompatActivity implements DSAProblemAda
             case "trees":
             case "graphs": return "Advanced Data Structures";
             case "dp":
-            case "greedy": return "Algorithm Techniques";
+            case "greedy":
+            case "recursion": return "Algorithm Techniques";
             case "strings": return "String Algorithms";
             case "sorting":
             case "searching": return "Sorting & Searching";
+            case "bit": return "Algorithms";
             default: return "Algorithms";
         }
     }
@@ -179,6 +200,9 @@ public class DSATopicActivity extends AppCompatActivity implements DSAProblemAda
             case "stacks": return R.drawable.ic_stack;
             case "sorting": return R.drawable.ic_sort;
             case "searching": return R.drawable.ic_search;
+            case "recursion": return R.drawable.ic_recursion;
+            case "greedy": return R.drawable.ic_algorithm;
+            case "bit": return R.drawable.ic_data;
             default: return R.drawable.ic_dsa;
         }
     }
@@ -238,15 +262,39 @@ public class DSATopicActivity extends AppCompatActivity implements DSAProblemAda
 
     @Override
     public void onBookmarkClick(DSAProblem problem, boolean isBookmarked) {
-        // Handle bookmark in repository
-        Toast.makeText(this, isBookmarked ? "Bookmarked" : "Removed bookmark", Toast.LENGTH_SHORT).show();
+        if (auth.getCurrentUser() == null) {
+            Toast.makeText(this, "Sign in to sync bookmarks", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        com.google.firebase.firestore.DocumentReference ref = firestore.collection("users")
+                .document(auth.getCurrentUser().getUid()).collection("bookmarks").document(problem.getId());
+        if (isBookmarked) {
+            java.util.Map<String, Object> data = new java.util.HashMap<>();
+            data.put("problemId", problem.getId());
+            data.put("topicId", currentTopic == null ? "" : currentTopic.getId());
+            data.put("title", problem.getTitle());
+            data.put("bookmarked", true);
+            data.put("timestamp", new java.util.Date());
+            ref.set(data).addOnSuccessListener(unused -> Toast.makeText(this,
+                    "Bookmarked", Toast.LENGTH_SHORT).show())
+                    .addOnFailureListener(error -> {
+                        problemAdapter.setBookmarkState(problem.getId(), false);
+                        Toast.makeText(this, "Could not save bookmark: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                    });
+        } else {
+            ref.delete().addOnSuccessListener(unused -> Toast.makeText(this,
+                    "Bookmark removed", Toast.LENGTH_SHORT).show())
+                    .addOnFailureListener(error -> {
+                        problemAdapter.setBookmarkState(problem.getId(), true);
+                        Toast.makeText(this, "Could not remove bookmark: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                    });
+        }
     }
 
     @Override
     public void onSolutionClick(DSAProblem problem) {
-        Intent intent = new Intent(this, DSASolutionActivity.class);
-        intent.putExtra("problemId", problem.getId());
-        startActivity(intent);
+        com.example.codedeeply.dsa.navigation.DsaNavigationHelper
+                .openSolutionActivity(this, problem.getId(), problem.getTitle());
     }
 
     @Override
@@ -256,5 +304,20 @@ public class DSATopicActivity extends AppCompatActivity implements DSAProblemAda
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (currentTopic == null || problemAdapter == null) return;
+        int solvedCount = 0;
+        for (DSAProblem problem : problems) {
+            problem.setSolved(DsaProgressStore.isSolved(this, problem.getId()));
+            if (problem.isSolved()) solvedCount++;
+        }
+        currentTopic.setSolvedCount(solvedCount);
+        currentTopic.updateProgress();
+        updateTopicUI();
+        problemAdapter.notifyDataSetChanged();
     }
 }

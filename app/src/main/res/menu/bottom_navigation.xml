@@ -5,23 +5,25 @@
         android:id="@+id/nav_home"
         android:icon="@drawable/ic_home"
         android:title="Home" />
+
+    <item
+        android:id="@+id/nav_web_builder"
+        android:icon="@drawable/ic_projects"
+        android:title="Projects" />
+
     <item
         android:id="@+id/nav_dsa_home"
         android:icon="@drawable/ic_dsa_home"
-        android:title="DSA Home" />
+        android:title="DSA" />
+
     <item
         android:id="@+id/nav_practice"
         android:icon="@drawable/ic_practice"
-        android:title="Practice" />
+        android:title="Code" />
 
     <item
         android:id="@+id/nav_quiz"
         android:icon="@drawable/ic_quiz"
         android:title="Quiz" />
-
-    <item
-        android:id="@+id/nav_profile"
-        android:icon="@drawable/ic_person"
-        android:title="Profile" />
 
 </menu>

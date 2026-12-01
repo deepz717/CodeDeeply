@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-   >
+    android:fitsSystemWindows="true">
 
     <!-- Toolbar -->
     <androidx.appcompat.widget.Toolbar
@@ -103,10 +103,14 @@
             android:layout_height="48dp"
             android:layout_weight="1"
             android:text="Practice Now"
-            android:textSize="14sp"
+            android:textSize="12sp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:minWidth="0dp"
             app:icon="@drawable/ic_play"
             app:iconGravity="textStart"
-            app:iconPadding="8dp"
+            app:iconPadding="4dp"
+            app:iconSize="16dp"
             app:cornerRadius="24dp"
             style="@style/Widget.MaterialComponents.Button" />
 
@@ -116,11 +120,15 @@
             android:layout_height="48dp"
             android:layout_weight="1"
             android:text="Visualize"
-            android:textSize="14sp"
+            android:textSize="12sp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:minWidth="0dp"
             android:layout_marginStart="12dp"
             app:icon="@drawable/ic_visualize"
             app:iconGravity="textStart"
-            app:iconPadding="8dp"
+            app:iconPadding="4dp"
+            app:iconSize="16dp"
             app:cornerRadius="24dp"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
 

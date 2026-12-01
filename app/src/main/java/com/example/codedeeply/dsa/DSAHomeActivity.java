@@ -2,6 +2,7 @@ package com.example.codedeeply.dsa;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.os.Bundle;
@@ -12,12 +13,15 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.*;
 import com.example.codedeeply.R;
 import com.example.codedeeply.dsa.adapters.DSATopicAdapter;
+import com.example.codedeeply.dsa.data.StriverA2ZDatabase;
+import com.example.codedeeply.dsa.execution.DsaProgressStore;
+import com.example.codedeeply.util.AccountPreferences;
 import com.example.codedeeply.dsa.models.DSATopic;
+import com.example.codedeeply.navigation.AppNavigator;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -25,6 +29,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.*;
+import java.text.SimpleDateFormat;
 import java.util.*;
 
 public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapter.TopicClickListener {
@@ -33,12 +38,16 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
     private RecyclerView recyclerView;
     private DSATopicAdapter adapter;
     private ProgressBar progressBar;
-    private TextView tvEmpty, tvProgress, tvTotalTopics, tvSolvedProblems;
+
+    // FIX: Changed from TextView to LinearLayout
+    private LinearLayout tvEmpty;  // ← Changed here
+
+    private TextView tvProgress, tvTotalTopics, tvSolvedProblems, tvStreak;
     private EditText etSearch;
     private ChipGroup chipGroupCategories;
     private LinearProgressIndicator linearProgressIndicator;
-    private ImageView ivStats, ivFilter;
-    private BottomNavigationView bottomNavigationView; // Added
+    private ImageView ivStats, ivProfile, ivFilter;
+    private BottomNavigationView bottomNavigationView;
 
     // Data
     private List<DSATopic> topics = new ArrayList<>();
@@ -64,21 +73,25 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
         setupRecyclerView();
         setupFilters();
         setupSearch();
-        setupBottomNavigation(); // Added this
+        setupBottomNavigation();
         loadTopics();
         loadUserProgress();
+        loadStreak();
     }
 
     private void initializeViews() {
         // RecyclerView and loading
         recyclerView = findViewById(R.id.rvTopics);
         progressBar = findViewById(R.id.progressBar);
+
+        // FIX: Now this works because tvEmpty is LinearLayout in both XML and Java
         tvEmpty = findViewById(R.id.tvEmpty);
 
         // Progress card text views
         tvProgress = findViewById(R.id.tvProgress);
         tvTotalTopics = findViewById(R.id.tvTotalTopics);
         tvSolvedProblems = findViewById(R.id.tvSolvedProblems);
+        tvStreak = findViewById(R.id.tvStreak);
 
         // Search and filter
         etSearch = findViewById(R.id.etSearch);
@@ -90,6 +103,7 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
 
         // Toolbar stats icon
         ivStats = findViewById(R.id.ivStats);
+        ivProfile = findViewById(R.id.ivProfile);
 
         // Bottom Navigation
         bottomNavigationView = findViewById(R.id.bottomNavigation);
@@ -98,19 +112,21 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
         View cardProgress = findViewById(R.id.cardProgress);
         if (cardProgress != null) {
             cardProgress.setOnClickListener(v -> showProgressDetails());
-        } else {
-            tvProgress.setOnClickListener(v -> showProgressDetails());
         }
 
         // Stats icon click
         if (ivStats != null) {
             ivStats.setOnClickListener(v -> showStatistics());
         }
+        if (ivProfile != null) {
+            ivProfile.setOnClickListener(v -> showProfile());
+        }
 
         // Quick actions buttons
         Button btnPracticeAll = findViewById(R.id.btnPracticeAll);
         Button btnBookmarks = findViewById(R.id.btnBookmarks);
         Button btnRandom = findViewById(R.id.btnRandom);
+        View btnVisualizer = findViewById(R.id.btnOpenVisualizer);
 
         if (btnPracticeAll != null) {
             btnPracticeAll.setOnClickListener(v -> openPracticeAll());
@@ -120,6 +136,9 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
         }
         if (btnRandom != null) {
             btnRandom.setOnClickListener(v -> openRandomTopic());
+        }
+        if (btnVisualizer != null) {
+            btnVisualizer.setOnClickListener(v -> openVisualizer());
         }
     }
 
@@ -132,10 +151,11 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
     }
 
     private void setupRecyclerView() {
-        recyclerView.setLayoutManager(new GridLayoutManager(this, 2));
+        int columnCount = getResources().getConfiguration().smallestScreenWidthDp >= 600 ? 2 : 1;
+        recyclerView.setLayoutManager(new GridLayoutManager(this, columnCount));
 
         int spacingInPixels = getResources().getDimensionPixelSize(R.dimen.grid_spacing);
-        recyclerView.addItemDecoration(new GridSpacingItemDecoration(2, spacingInPixels, true));
+        recyclerView.addItemDecoration(new GridSpacingItemDecoration(columnCount, spacingInPixels, true));
 
         adapter = new DSATopicAdapter(filteredTopics, this);
         recyclerView.setAdapter(adapter);
@@ -145,16 +165,16 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
         chipGroupCategories.removeAllViews();
 
         String[] categories = {
-            "All", "Arrays", "Linked Lists", "Stacks & Queues",
-            "Trees", "Graphs", "Dynamic Programming", "Sorting",
-            "Searching", "Hashing", "Strings", "Recursion"
+                "All", "Arrays", "Linked Lists", "Stacks & Queues",
+                "Trees", "Graphs", "Dynamic Programming", "Sorting",
+                "Searching", "Strings", "Recursion", "Greedy", "Bit Manipulation"
         };
 
         for (String category : categories) {
             Chip chip = new Chip(this);
             chip.setText(category);
             chip.setCheckable(true);
-            chip.setChipBackgroundColorResource(R.color.chip_background);
+            chip.setChipBackgroundColorResource(R.color.chip_background_light);
             chip.setTextColor(getResources().getColor(R.color.text_primary));
 
             chip.setOnClickListener(v -> {
@@ -199,94 +219,75 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
         }
     }
 
-    // ADD THIS METHOD - Bottom Navigation Setup
     private void setupBottomNavigation() {
-        if (bottomNavigationView != null) {
-            bottomNavigationView.setOnNavigationItemSelectedListener(
-                new BottomNavigationView.OnNavigationItemSelectedListener() {
-                    @Override
-                    public boolean onNavigationItemSelected(@NonNull MenuItem item) {
-                        int id = item.getItemId();
+        AppNavigator.connectMainNavigation(this, bottomNavigationView, R.id.nav_dsa_home);
+    }
 
-                        if (id == R.id.nav_home) {
-                            // Already on DSA home, just highlight
-                            return true;
-                        } else if (id == R.id.nav_dsa_home) {
-                            // Already on DSA home
-                            return true;
-                        } else if (id == R.id.nav_practice) {
-                            openPracticeAll();
-                            return true;
-                        } else if (id == R.id.nav_quiz) {
-                            openQuizzes();
-                            return true;
-                        } else if (id == R.id.nav_profile) {
-                            showProfile();
-                            return true;
-                        }
-                        return false;
-                    }
-                });
-
-            // Highlight the DSA item since we're on DSA home
-            bottomNavigationView.setSelectedItemId(R.id.nav_dsa_home);
+    private void loadStreak() {
+        if (tvStreak != null) {
+            SharedPreferences prefs = AccountPreferences.get(this, "dsa_prefs");
+            int streak = prefs.getInt("streak", 0);
+            tvStreak.setText(streak == 1 ? "1 day" : streak + " days");
         }
     }
 
-    // Add these methods for bottom navigation
+    private void updateStreak() {
+        SharedPreferences prefs = AccountPreferences.get(this, "dsa_prefs");
+        String lastPractice = prefs.getString("last_practice", "");
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+
+        int streak = prefs.getInt("streak", 0);
+
+        if (lastPractice.equals(today)) {
+            return;
+        }
+
+        try {
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
+            Date lastDate = sdf.parse(lastPractice);
+            Date currentDate = sdf.parse(today);
+
+            long diff = currentDate.getTime() - lastDate.getTime();
+            long daysDiff = diff / (24 * 60 * 60 * 1000);
+
+            if (daysDiff == 1) {
+                streak++;
+            } else if (daysDiff > 1) {
+                streak = 1;
+            } else {
+                streak = 1;
+            }
+        } catch (Exception e) {
+            streak = 1;
+        }
+
+        prefs.edit()
+                .putInt("streak", streak)
+                .putString("last_practice", today)
+                .apply();
+
+        if (tvStreak != null) {
+            tvStreak.setText(streak == 1 ? "1 day" : streak + " days");
+        }
+    }
+
     private void openQuizzes() {
-        // Open quiz activity
-        Toast.makeText(this, "Opening Quizzes...", Toast.LENGTH_SHORT).show();
-        // Uncomment when you have QuizActivity
-        // Intent intent = new Intent(this, QuizActivity.class);
-        // startActivity(intent);
-    }
-    @Override
-    public void onTopicClick(DSATopic topic) {
-        // Map the display topic name to Striver's database topic ID
-        String topicId = mapTopicNameToId(topic.getTitle());
-
-        Intent intent = new Intent(this, DSATopicActivity.class);
-        intent.putExtra("topicId", topicId); // Pass the ID Striver's DB expects
-        intent.putExtra("topicName", topic.getTitle());
-        startActivity(intent);
+        AppNavigator.openQuiz(this, "General");
     }
 
-    private String mapTopicNameToId(String topicName) {
-        switch (topicName.toLowerCase()) {
-            case "arrays": return "arrays";
-            case "linked lists": return "linkedlists";
-            case "trees": return "trees";
-            case "graphs": return "graphs";
-            case "dynamic programming": return "dp";
-            case "strings": return "strings";
-            case "stacks & queues": return "stacks";
-            case "sorting": return "sorting";
-            case "searching": return "searching";
-            case "recursion": return "recursion";
-            case "greedy": return "greedy";
-            case "bit manipulation": return "bit";
-            default: return topicName.toLowerCase().replace(" ", "");
-        }
-    }
     private void showProfile() {
-        FirebaseAuth auth = FirebaseAuth.getInstance();
         if (auth.getCurrentUser() != null) {
             String email = auth.getCurrentUser().getEmail();
-            String message = "Profile Information\n\n" +
-                "Email: " + email + "\n" +
-                "User ID: " + auth.getCurrentUser().getUid().substring(0, 8) + "...";
+            String message = "Email: " + email;
 
             new MaterialAlertDialogBuilder(this)
-                .setTitle("Profile")
-                .setMessage(message)
-                .setPositiveButton("OK", null)
-                .setNeutralButton("Logout", (dialog, which) -> {
-                    auth.signOut();
-                    // Navigate to login or home
-                    Toast.makeText(this, "Logged out", Toast.LENGTH_SHORT).show();
-                })
-                .show();
+                    .setTitle("Profile")
+                    .setMessage(message)
+                    .setPositiveButton("OK", null)
+                    .setNeutralButton("Logout", (dialog, which) -> {
+                        AppNavigator.logout(this);
+                    })
+                    .show();
         } else {
             Toast.makeText(this, "Not logged in", Toast.LENGTH_SHORT).show();
         }
@@ -294,17 +295,17 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
 
     private void showFilterDialog() {
         String[] sortOptions = {"Difficulty: Easy to Hard", "Difficulty: Hard to Easy",
-            "Progress: Low to High", "Progress: High to Low",
-            "Alphabetical A-Z", "Alphabetical Z-A"};
+                "Progress: Low to High", "Progress: High to Low",
+                "Alphabetical A-Z", "Alphabetical Z-A"};
 
         new MaterialAlertDialogBuilder(this)
-            .setTitle("Sort Topics By")
-            .setItems(sortOptions, (dialog, which) -> {
-                sortTopics(which);
-                dialog.dismiss();
-            })
-            .setNegativeButton("Cancel", null)
-            .show();
+                .setTitle("Sort Topics By")
+                .setItems(sortOptions, (dialog, which) -> {
+                    sortTopics(which);
+                    dialog.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void sortTopics(int sortOption) {
@@ -335,28 +336,23 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
     private void loadTopics() {
         progressBar.setVisibility(View.VISIBLE);
         tvEmpty.setVisibility(View.GONE);
-
-        // Check if we're online, otherwise load from local database
-        if (isNetworkAvailable()) {
-            loadTopicsFromFirebase();
-        } else {
-            loadTopicsFromLocal();
-        }
+        // The bundled Striver catalog is the source of truth. Keep DSA available offline
+        // and avoid showing stale or partial topic counts from an optional Firestore setup.
+        loadTopicsFromLocal();
     }
+
     private void loadTopicsFromLocal() {
         topics.clear();
-
-        // Add Striver's A2Z Topics
         addStriverTopics();
-
         applyFilters();
         progressBar.setVisibility(View.GONE);
     }
+
     private void addStriverTopics() {
         // Arrays Topic
         DSATopic arrays = new DSATopic("arrays", "Arrays",
-            "Master array manipulation techniques", "Arrays",
-            R.drawable.ic_array, "Beginner");
+                "Master array manipulation techniques", "Arrays",
+                R.drawable.ic_array, "Beginner");
         arrays.setProblemCount(15);
         arrays.setTimeEstimate("10-12 hours");
         arrays.addKeyConcept("Two Pointers");
@@ -367,8 +363,8 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
 
         // Linked Lists Topic
         DSATopic linkedLists = new DSATopic("linkedlists", "Linked Lists",
-            "Master pointer manipulation", "Linked Lists",
-            R.drawable.ic_linked_list, "Beginner");
+                "Master pointer manipulation", "Linked Lists",
+                R.drawable.ic_linked_list, "Beginner");
         linkedLists.setProblemCount(12);
         linkedLists.setTimeEstimate("8-10 hours");
         linkedLists.addKeyConcept("Fast & Slow Pointers");
@@ -378,8 +374,8 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
 
         // Trees Topic
         DSATopic trees = new DSATopic("trees", "Trees",
-            "Master tree traversal and manipulation", "Trees",
-            R.drawable.ic_tree, "Intermediate");
+                "Master tree traversal and manipulation", "Trees",
+                R.drawable.ic_tree, "Intermediate");
         trees.setProblemCount(18);
         trees.setTimeEstimate("12-15 hours");
         trees.addKeyConcept("DFS/BFS");
@@ -389,8 +385,8 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
 
         // Graphs Topic
         DSATopic graphs = new DSATopic("graphs", "Graphs",
-            "Master graph algorithms", "Graphs",
-            R.drawable.ic_graph, "Advanced");
+                "Master graph algorithms", "Graphs",
+                R.drawable.ic_graph, "Advanced");
         graphs.setProblemCount(20);
         graphs.setTimeEstimate("15-18 hours");
         graphs.addKeyConcept("BFS/DFS");
@@ -400,8 +396,8 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
 
         // Dynamic Programming Topic
         DSATopic dp = new DSATopic("dp", "Dynamic Programming",
-            "Master optimization techniques", "Dynamic Programming",
-            R.drawable.ic_dp, "Advanced");
+                "Master optimization techniques", "Dynamic Programming",
+                R.drawable.ic_dp, "Advanced");
         dp.setProblemCount(25);
         dp.setTimeEstimate("18-20 hours");
         dp.addKeyConcept("Memoization");
@@ -411,8 +407,8 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
 
         // Strings Topic
         DSATopic strings = new DSATopic("strings", "Strings",
-            "Master string manipulation", "Strings",
-            R.drawable.ic_string, "Intermediate");
+                "Master string manipulation", "Strings",
+                R.drawable.ic_string, "Intermediate");
         strings.setProblemCount(12);
         strings.setTimeEstimate("8-10 hours");
         strings.addKeyConcept("Pattern Matching");
@@ -422,8 +418,8 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
 
         // Stacks & Queues Topic
         DSATopic stacks = new DSATopic("stacks", "Stacks & Queues",
-            "Master LIFO and FIFO structures", "Stacks & Queues",
-            R.drawable.ic_stack, "Beginner");
+                "Master LIFO and FIFO structures", "Stacks & Queues",
+                R.drawable.ic_stack, "Beginner");
         stacks.setProblemCount(10);
         stacks.setTimeEstimate("6-8 hours");
         stacks.addKeyConcept("Monotonic Stack");
@@ -433,116 +429,81 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
 
         // Sorting & Searching Topic
         DSATopic sorting = new DSATopic("sorting", "Sorting & Searching",
-            "Master sorting algorithms", "Sorting",
-            R.drawable.ic_sort, "Intermediate");
-        sorting.setProblemCount(8);
+                "Master sorting algorithms", "Sorting",
+                R.drawable.ic_sort, "Intermediate");
+        sorting.setProblemCount(2);
         sorting.setTimeEstimate("5-6 hours");
         sorting.addKeyConcept("Quick Sort");
         sorting.addKeyConcept("Merge Sort");
         sorting.addKeyConcept("Binary Search");
         topics.add(sorting);
+
+        DSATopic recursion = new DSATopic("recursion", "Recursion & Backtracking",
+                "Explore recursive search and backtracking", "Recursion",
+                R.drawable.ic_recursion, "Intermediate");
+        recursion.setTimeEstimate("3-4 hours");
+        recursion.addKeyConcept("Backtracking");
+        recursion.addKeyConcept("Permutations");
+        topics.add(recursion);
+
+        DSATopic greedy = new DSATopic("greedy", "Greedy Algorithms",
+                "Choose locally optimal steps to reach a global solution", "Greedy",
+                R.drawable.ic_algorithm, "Intermediate");
+        greedy.setTimeEstimate("2-3 hours");
+        greedy.addKeyConcept("Reachability");
+        topics.add(greedy);
+
+        DSATopic searching = new DSATopic("searching", "Searching",
+                "Find values efficiently in ordered data", "Searching",
+                R.drawable.ic_search, "Beginner");
+        searching.setTimeEstimate("2-3 hours");
+        searching.addKeyConcept("Binary Search");
+        topics.add(searching);
+
+        DSATopic bit = new DSATopic("bit", "Bit Manipulation",
+                "Work directly with binary representations", "Bit Manipulation",
+                R.drawable.ic_data, "Beginner");
+        bit.setTimeEstimate("1-2 hours");
+        bit.addKeyConcept("Bit Counting");
+        topics.add(bit);
+
+        StriverA2ZDatabase catalog = StriverA2ZDatabase.getInstance();
+        for (DSATopic topic : topics) {
+            topic.setProblemCount(catalog.getProblemsByTopic(topic.getId()).size());
+            topic.updateProgress();
+        }
     }
+
     private boolean isNetworkAvailable() {
         ConnectivityManager connectivityManager =
-            (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+                (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
         NetworkInfo networkInfo = connectivityManager.getActiveNetworkInfo();
         return networkInfo != null && networkInfo.isConnected();
     }
 
     private void loadTopicsFromFirebase() {
         db.collection("dsa_topics")
-            .get()
-            .addOnSuccessListener(querySnapshot -> {
-                topics.clear();
-                for (DocumentSnapshot doc : querySnapshot.getDocuments()) {
-                    DSATopic topic = doc.toObject(DSATopic.class);
-                    if (topic != null) {
-                        topic.setId(doc.getId());
-                        topics.add(topic);
+                .get()
+                .addOnSuccessListener(querySnapshot -> {
+                    topics.clear();
+                    for (DocumentSnapshot doc : querySnapshot.getDocuments()) {
+                        DSATopic topic = doc.toObject(DSATopic.class);
+                        if (topic != null) {
+                            topic.setId(doc.getId());
+                            topics.add(topic);
+                        }
                     }
-                }
 
-                if (topics.isEmpty()) {
-                    // Fallback to local data
+                    if (topics.isEmpty()) {
+                        loadTopicsFromLocal();
+                    } else {
+                        applyFilters();
+                        progressBar.setVisibility(View.GONE);
+                    }
+                })
+                .addOnFailureListener(e -> {
                     loadTopicsFromLocal();
-                } else {
-                    applyFilters();
-                    progressBar.setVisibility(View.GONE);
-                }
-            })
-            .addOnFailureListener(e -> {
-                // Fallback to local data
-                loadTopicsFromLocal();
-            });
-    }
-    private void addSampleTopics() {
-        topics.clear();
-
-        // Sample topics
-        DSATopic arrays = new DSATopic("arrays", "Arrays",
-            "Contiguous memory data structure", "Arrays",
-            R.drawable.ic_array, "Beginner");
-        arrays.setProblemCount(15);
-        arrays.setSolvedCount(5);
-        arrays.setTimeEstimate("2-3 hours");
-        arrays.addKeyConcept("Indexing");
-        arrays.addKeyConcept("Traversal");
-        arrays.addKeyConcept("Two Pointers");
-        arrays.addKeyConcept("Sliding Window");
-        arrays.updateProgress();
-        topics.add(arrays);
-
-        DSATopic linkedLists = new DSATopic("linkedlists", "Linked Lists",
-            "Linear data structure with pointers", "Linked Lists",
-            R.drawable.ic_linked_list, "Beginner");
-        linkedLists.setProblemCount(12);
-        linkedLists.setSolvedCount(3);
-        linkedLists.setTimeEstimate("3-4 hours");
-        linkedLists.addKeyConcept("Nodes & Pointers");
-        linkedLists.addKeyConcept("Traversal");
-        linkedLists.addKeyConcept("Reversal");
-        linkedLists.addKeyConcept("Two Pointers");
-        linkedLists.updateProgress();
-        topics.add(linkedLists);
-
-        DSATopic trees = new DSATopic("trees", "Trees",
-            "Hierarchical data structure", "Trees",
-            R.drawable.ic_tree, "Intermediate");
-        trees.setProblemCount(20);
-        trees.setSolvedCount(8);
-        trees.setTimeEstimate("4-5 hours");
-        trees.addKeyConcept("Binary Trees");
-        trees.addKeyConcept("BST");
-        trees.addKeyConcept("Traversals");
-        trees.addKeyConcept("DFS/BFS");
-        trees.updateProgress();
-        topics.add(trees);
-
-        DSATopic graphs = new DSATopic("graphs", "Graphs",
-            "Network data structure", "Graphs",
-            R.drawable.ic_graph, "Advanced");
-        graphs.setProblemCount(18);
-        graphs.setSolvedCount(4);
-        graphs.setTimeEstimate("5-6 hours");
-        graphs.addKeyConcept("Representation");
-        graphs.addKeyConcept("BFS/DFS");
-        graphs.addKeyConcept("Shortest Path");
-        graphs.addKeyConcept("Topological Sort");
-        graphs.updateProgress();
-        topics.add(graphs);
-
-        DSATopic dp = new DSATopic("dp", "Dynamic Programming",
-            "Optimization technique", "Dynamic Programming",
-            R.drawable.ic_dp, "Advanced");
-        dp.setProblemCount(25);
-        dp.setSolvedCount(6);
-        dp.setTimeEstimate("6-8 hours");
-        dp.addKeyConcept("Memoization");
-        dp.addKeyConcept("Tabulation");
-        dp.addKeyConcept("State Transition");
-        dp.addKeyConcept("Optimization");
-        dp.updateProgress();
-        topics.add(dp);
+                });
     }
 
     private void applyFilters() {
@@ -555,8 +516,8 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
 
             if (!searchQuery.isEmpty()) {
                 boolean matches = topic.getTitle().toLowerCase().contains(searchQuery) ||
-                    topic.getDescription().toLowerCase().contains(searchQuery) ||
-                    topic.getCategory().toLowerCase().contains(searchQuery);
+                        topic.getDescription().toLowerCase().contains(searchQuery) ||
+                        topic.getCategory().toLowerCase().contains(searchQuery);
                 if (!matches) continue;
             }
 
@@ -569,43 +530,52 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
     }
 
     private void updateEmptyState() {
+        // FIX: Using LinearLayout now
         if (filteredTopics.isEmpty()) {
             tvEmpty.setVisibility(View.VISIBLE);
-            tvEmpty.setText("No topics found. Try a different search.");
         } else {
             tvEmpty.setVisibility(View.GONE);
         }
     }
 
     private void loadUserProgress() {
+        Set<String> solvedIds = DsaProgressStore.getSolvedIds(this);
         String userId = auth.getCurrentUser() != null ? auth.getCurrentUser().getUid() : null;
         if (userId == null) {
-            updateProgressSummary();
+            applySolvedProgress(solvedIds);
             return;
         }
 
         db.collection("users").document(userId)
-            .collection("dsa_progress")
-            .get()
-            .addOnSuccessListener(querySnapshot -> {
-                for (DocumentSnapshot doc : querySnapshot.getDocuments()) {
-                    String topicId = doc.getId();
-                    for (DSATopic topic : topics) {
-                        if (topic.getId().equals(topicId)) {
-                            Long solved = doc.getLong("solved");
-                            Long total = doc.getLong("total");
-                            if (solved != null && total != null) {
-                                topic.setSolvedCount(solved.intValue());
-                                topic.setProblemCount(total.intValue());
-                                topic.updateProgress();
-                            }
-                            break;
+                .collection("dsa_progress")
+                .get()
+                .addOnSuccessListener(querySnapshot -> {
+                    for (DocumentSnapshot doc : querySnapshot.getDocuments()) {
+                        Boolean solved = doc.getBoolean("solved");
+                        if (Boolean.TRUE.equals(solved)) {
+                            String id = doc.getString("problemId");
+                            solvedIds.add(id == null ? doc.getId() : id);
                         }
                     }
-                }
-                updateProgressSummary();
-            })
-            .addOnFailureListener(e -> updateProgressSummary());
+                    applySolvedProgress(solvedIds);
+                })
+                .addOnFailureListener(e -> applySolvedProgress(solvedIds));
+    }
+
+    private void applySolvedProgress(Set<String> solvedIds) {
+        StriverA2ZDatabase catalog = StriverA2ZDatabase.getInstance();
+        for (DSATopic topic : topics) {
+            int solvedCount = 0;
+            for (com.example.codedeeply.dsa.models.DSAProblem problem
+                    : catalog.getProblemsByTopic(topic.getId())) {
+                if (solvedIds.contains(problem.getId())) solvedCount++;
+            }
+            topic.setSolvedCount(solvedCount);
+            topic.setProblemCount(catalog.getProblemsByTopic(topic.getId()).size());
+            topic.updateProgress();
+        }
+        if (adapter != null) adapter.notifyDataSetChanged();
+        updateProgressSummary();
     }
 
     private void updateProgressSummary() {
@@ -623,7 +593,7 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
         tvTotalTopics.setText(completedTopics + "/" + totalTopics);
         tvSolvedProblems.setText(solvedProblems + "/" + totalProblems);
 
-        double overallProgress = totalTopics > 0 ? (completedTopics * 100.0 / totalTopics) : 0;
+        double overallProgress = totalProblems > 0 ? (solvedProblems * 100.0 / totalProblems) : 0;
         tvProgress.setText(String.format("%.0f%%", overallProgress));
 
         if (linearProgressIndicator != null) {
@@ -646,16 +616,16 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
         StringBuilder details = new StringBuilder();
         details.append("📊 DSA Learning Progress\n\n");
         details.append("Overall Progress: ").append(String.format("%.1f%%",
-            totalTopics > 0 ? (completedTopics * 100.0 / totalTopics) : 0)).append("\n");
+                totalProblems > 0 ? (solvedProblems * 100.0 / totalProblems) : 0)).append("\n");
         details.append("Topics Completed: ").append(completedTopics).append("/").append(totalTopics).append("\n");
         details.append("Problems Solved: ").append(solvedProblems).append("/").append(totalProblems).append("\n\n");
 
         new MaterialAlertDialogBuilder(this)
-            .setTitle("Learning Progress")
-            .setMessage(details.toString())
-            .setPositiveButton("OK", null)
-            .setNeutralButton("Reset Progress", (dialog, which) -> resetProgress())
-            .show();
+                .setTitle("Learning Progress")
+                .setMessage(details.toString())
+                .setPositiveButton("OK", null)
+                .setNeutralButton("Reset Progress", (dialog, which) -> resetProgress())
+                .show();
     }
 
     private void showStatistics() {
@@ -664,28 +634,83 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
 
     private void resetProgress() {
         new MaterialAlertDialogBuilder(this)
-            .setTitle("Reset Progress")
-            .setMessage("Are you sure you want to reset all your DSA progress?")
-            .setPositiveButton("Reset", (dialog, which) -> {
-                for (DSATopic topic : topics) {
-                    topic.setSolvedCount(0);
-                    topic.updateProgress();
-                }
-                applyFilters();
-                updateProgressSummary();
-                Toast.makeText(this, "Progress reset", Toast.LENGTH_SHORT).show();
-            })
-            .setNegativeButton("Cancel", null)
-            .show();
+                .setTitle("Reset Progress")
+                .setMessage("Are you sure you want to reset all your DSA progress?")
+                .setPositiveButton("Reset", (dialog, which) -> {
+                    DsaProgressStore.clear(this);
+                    applySolvedProgress(Collections.emptySet());
+                    String userId = auth.getCurrentUser() == null ? null : auth.getCurrentUser().getUid();
+                    if (userId == null) {
+                        Toast.makeText(this, "Local progress reset", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    db.collection("users").document(userId).collection("dsa_progress")
+                            .get().addOnSuccessListener(snapshot -> {
+                                com.google.firebase.firestore.WriteBatch batch = db.batch();
+                                for (DocumentSnapshot document : snapshot.getDocuments()) {
+                                    batch.delete(document.getReference());
+                                }
+                                batch.commit().addOnSuccessListener(unused -> {
+                                    Toast.makeText(this, "Local and cloud progress reset", Toast.LENGTH_SHORT).show();
+                                }).addOnFailureListener(error -> Toast.makeText(this,
+                                        "Local progress reset; cloud reset failed: " + error.getMessage(), Toast.LENGTH_LONG).show());
+                            }).addOnFailureListener(error -> Toast.makeText(this,
+                                    "Local progress reset; cloud progress is unavailable.", Toast.LENGTH_LONG).show());
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void openPracticeAll() {
-        Intent intent = new Intent(this, DSAPracticeActivity.class);
-        startActivity(intent);
+        AppNavigator.openDsaPractice(this, null, null);
     }
 
     private void openBookmarks() {
-        Toast.makeText(this, "Bookmarks feature coming soon!", Toast.LENGTH_SHORT).show();
+        String userId = auth.getCurrentUser() == null ? null : auth.getCurrentUser().getUid();
+        if (userId == null) {
+            Toast.makeText(this, "Sign in to view bookmarks", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        db.collection("users").document(userId).collection("bookmarks").get()
+                .addOnSuccessListener(snapshot -> {
+                    List<DocumentSnapshot> bookmarks = new ArrayList<>();
+                    List<String> labels = new ArrayList<>();
+                    for (DocumentSnapshot document : snapshot.getDocuments()) {
+                        if (Boolean.FALSE.equals(document.getBoolean("bookmarked"))) continue;
+                        bookmarks.add(document);
+                        String title = document.getString("title");
+                        if (title == null || title.trim().isEmpty()) title = document.getId();
+                        labels.add(title);
+                    }
+                    if (bookmarks.isEmpty()) {
+                        new MaterialAlertDialogBuilder(this).setTitle("Bookmarks")
+                                .setMessage("Saved topics and problems will appear here.")
+                                .setPositiveButton("OK", null).show();
+                        return;
+                    }
+                    new MaterialAlertDialogBuilder(this).setTitle("Bookmarks")
+                            .setItems(labels.toArray(new String[0]), (dialog, which) -> {
+                                DocumentSnapshot selected = bookmarks.get(which);
+                                String id = selected.getString("topicId");
+                                if (id == null) id = selected.getString("problemId");
+                                if (id == null) id = selected.getId();
+                                DSATopic topic = findTopic(id);
+                                if (topic != null) {
+                                    onTopicClick(topic);
+                                } else {
+                                    String title = selected.getString("title");
+                                    com.example.codedeeply.dsa.navigation.DsaNavigationHelper
+                                            .openProblemActivity(this, id, title == null ? id : title);
+                                }
+                            }).setNegativeButton("Close", null).show();
+                })
+                .addOnFailureListener(error -> Toast.makeText(this,
+                        "Could not load bookmarks: " + error.getMessage(), Toast.LENGTH_LONG).show());
+    }
+
+    private DSATopic findTopic(String id) {
+        for (DSATopic topic : topics) if (topic.getId().equals(id)) return topic;
+        return null;
     }
 
     private void openRandomTopic() {
@@ -698,26 +723,49 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
         }
     }
 
+    @Override
+    public void onTopicClick(DSATopic topic) {
+        String topicId = mapTopicNameToId(topic.getTitle());
+        AppNavigator.openDsaTopic(this, topicId, topic.getTitle());
+    }
+
+    private String mapTopicNameToId(String topicName) {
+        switch (topicName.toLowerCase()) {
+            case "arrays": return "arrays";
+            case "linked lists": return "linkedlists";
+            case "trees": return "trees";
+            case "graphs": return "graphs";
+            case "dynamic programming": return "dp";
+            case "strings": return "strings";
+            case "stacks & queues": return "stacks";
+            case "sorting": return "sorting";
+            case "searching": return "searching";
+            case "recursion": return "recursion";
+            case "greedy": return "greedy";
+            case "bit manipulation": return "bit";
+            default: return topicName.toLowerCase().replace(" ", "");
+        }
+    }
 
     @Override
     public void onTopicBookmarkClick(DSATopic topic, boolean isBookmarked) {
         String userId = auth.getCurrentUser() != null ? auth.getCurrentUser().getUid() : null;
         if (userId != null) {
-            Map<String, Object> bookmark = new HashMap<>();
-            bookmark.put("bookmarked", isBookmarked);
-            bookmark.put("timestamp", new Date());
-
-            db.collection("users").document(userId)
-                .collection("bookmarks")
-                .document(topic.getId())
-                .set(bookmark)
-                .addOnSuccessListener(aVoid -> {
-                    String message = isBookmarked ? "Bookmarked!" : "Removed from bookmarks";
-                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
-                })
-                .addOnFailureListener(e -> {
-                    Toast.makeText(this, "Failed to update bookmark", Toast.LENGTH_SHORT).show();
-                });
+            com.google.firebase.firestore.DocumentReference reference = db.collection("users").document(userId)
+                    .collection("bookmarks").document(topic.getId());
+            (isBookmarked ? reference.set(new HashMap<String, Object>() {{
+                put("topicId", topic.getId());
+                put("title", topic.getTitle());
+                put("bookmarked", true);
+                put("timestamp", new Date());
+            }}) : reference.delete())
+                    .addOnSuccessListener(aVoid -> {
+                        String message = isBookmarked ? "Bookmarked!" : "Removed from bookmarks";
+                        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+                    })
+                    .addOnFailureListener(e -> {
+                        Toast.makeText(this, "Failed to update bookmark", Toast.LENGTH_SHORT).show();
+                    });
         } else {
             Toast.makeText(this, "Please login to use bookmarks", Toast.LENGTH_SHORT).show();
         }
@@ -731,7 +779,6 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
         startActivity(intent);
     }
 
-    // MENU IMPLEMENTATION
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_dsa_home, menu);
@@ -748,9 +795,6 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
         } else if (id == R.id.menu_complexity) {
             openComplexityGuide();
             return true;
-        } else if (id == R.id.menu_stats) {
-            showStatistics();
-            return true;
         } else if (id == R.id.menu_settings) {
             openDSASettings();
             return true;
@@ -760,18 +804,15 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
     }
 
     private void openVisualizer() {
-        Intent intent = new Intent(this, VisualizerActivity.class);
-        startActivity(intent);
+        AppNavigator.openVisualizer(this, null);
     }
 
     private void openComplexityGuide() {
-        Intent intent = new Intent(this, ComplexityActivity.class);
-        startActivity(intent);
+        startActivity(new Intent(this, ComplexityActivity.class));
     }
 
     private void openDSASettings() {
-        Intent intent = new Intent(this, DSASettingsActivity.class);
-        startActivity(intent);
+        startActivity(new Intent(this, DSASettingsActivity.class));
     }
 
     // Grid spacing item decoration
@@ -808,5 +849,6 @@ public class DSAHomeActivity extends AppCompatActivity implements DSATopicAdapte
     protected void onResume() {
         super.onResume();
         loadUserProgress();
+        updateStreak();
     }
 }

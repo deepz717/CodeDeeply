@@ -8,6 +8,14 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.codedeeply.R;
 import com.example.codedeeply.compiler.CompilerActivity;
 import com.example.codedeeply.home.HomeActivity;
+import com.example.codedeeply.util.AppPreferences;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 public class QuizResultActivity extends AppCompatActivity {
 
@@ -35,6 +43,7 @@ public class QuizResultActivity extends AppCompatActivity {
         initializeViews();
         displayResults();
         setupClickListeners();
+        if (savedInstanceState == null) saveQuizResult();
     }
 
     private void initializeViews() {
@@ -55,6 +64,7 @@ public class QuizResultActivity extends AppCompatActivity {
     private void displayResults() {
         if (total == 0) total = 1; // Avoid division by zero
 
+        AppPreferences.getInstance(this).setQuizCompleted(language, true);
         double percentage = (score * 100.0) / total;
 
         // Display score
@@ -88,6 +98,24 @@ public class QuizResultActivity extends AppCompatActivity {
         }
 
         tvDetails.append(details);
+    }
+
+    private void saveQuizResult() {
+        if (total <= 0) return;
+        com.google.firebase.auth.FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) return;
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("language", language);
+        result.put("score", Math.max(0, Math.min(score, total)));
+        result.put("total", total);
+        result.put("completedAt", FieldValue.serverTimestamp());
+
+        FirebaseFirestore.getInstance().collection("users").document(user.getUid())
+                .collection("quiz_results").document(UUID.randomUUID().toString())
+                .set(result)
+                .addOnFailureListener(error -> android.util.Log.w("QuizResultActivity",
+                        "Could not save quiz result to the signed-in account", error));
     }
 
     private void setupClickListeners() {

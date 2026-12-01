@@ -96,8 +96,11 @@ public class DSAProblem {
         private String outputType;
 
         // Constructors
-        public TestCase(String s, String string, String s1, boolean b) {
-            isSample = true;
+        public TestCase(String input, String expectedOutput, String explanation, boolean isSample) {
+            this.input = input;
+            this.expectedOutput = expectedOutput;
+            this.explanation = explanation;
+            this.isSample = isSample;
         }
 
         public TestCase(String input, String expectedOutput, boolean isSample) {
@@ -260,9 +263,10 @@ public class DSAProblem {
     }
 
     public Solution getSolutionForLanguage(String language) {
-        if (solutions == null) return null;
+        if (solutions == null || language == null) return null;
         for (Solution solution : solutions) {
-            if (solution.getLanguage().equalsIgnoreCase(language)) {
+            if (solution != null && solution.getLanguage() != null
+                    && solution.getLanguage().equalsIgnoreCase(language)) {
                 return solution;
             }
         }

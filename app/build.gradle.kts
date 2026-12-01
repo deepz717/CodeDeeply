@@ -38,6 +38,7 @@ dependencies {
 
     /* ---------------- CORE ANDROID ---------------- */
     implementation(libs.appcompat)
+    implementation(libs.documentfile)
     implementation(libs.material)
     implementation(libs.activity)
     implementation(libs.constraintlayout)

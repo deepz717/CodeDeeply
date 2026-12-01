@@ -1,0 +1,279 @@
+@@@two-sum@@@
+static void solve() {
+    int n = nextInt(), target = nextInt();
+    int[] values = readArray(n);
+    Map<Integer, Integer> seen = new HashMap<>();
+    for (int i = 0; i < n; i++) {
+        int other = target - values[i];
+        if (seen.containsKey(other)) {
+            System.out.println(Math.min(i, seen.get(other)) + " " + Math.max(i, seen.get(other)));
+            return;
+        }
+        seen.put(values[i], i);
+    }
+    System.out.println(-1);
+}
+@@@END@@@
+@@@best-time-stock@@@
+static void solve() {
+    int n = nextInt(); int[] prices = readArray(n);
+    int low = Integer.MAX_VALUE; long best = 0;
+    for (int price : prices) { low = Math.min(low, price); best = Math.max(best, (long) price - low); }
+    System.out.println(best);
+}
+@@@END@@@
+@@@max-subarray@@@
+static void solve() {
+    int n = nextInt(); int[] a = readArray(n);
+    long current = a[0], best = a[0];
+    for (int i = 1; i < n; i++) { current = Math.max(a[i], current + a[i]); best = Math.max(best, current); }
+    System.out.println(best);
+}
+@@@END@@@
+@@@contains-duplicate@@@
+static void solve() {
+    int n = nextInt(); Set<Integer> seen = new HashSet<>(); boolean duplicate = false;
+    for (int x : readArray(n)) if (!seen.add(x)) duplicate = true;
+    System.out.println(duplicate);
+}
+@@@END@@@
+@@@product-array@@@
+static void solve() {
+    int n = nextInt(); int[] a = readArray(n); long[] out = new long[n];
+    long prefix = 1; for (int i = 0; i < n; i++) { out[i] = prefix; prefix *= a[i]; }
+    long suffix = 1; for (int i = n - 1; i >= 0; i--) { out[i] *= suffix; suffix *= a[i]; }
+    System.out.println(joinLongs(out));
+}
+@@@END@@@
+@@@max-product-subarray@@@
+static void solve() {
+    int n = nextInt(); int[] a = readArray(n); long hi = a[0], lo = a[0], best = a[0];
+    for (int i = 1; i < n; i++) { long x = a[i]; if (x < 0) { long t = hi; hi = lo; lo = t; } hi = Math.max(x, hi * x); lo = Math.min(x, lo * x); best = Math.max(best, hi); }
+    System.out.println(best);
+}
+@@@END@@@
+@@@find-min-rotated-sorted@@@
+static void solve() {
+    int n = nextInt(); int[] a = readArray(n); int lo = 0, hi = n - 1;
+    while (lo < hi) { int mid = lo + (hi - lo) / 2; if (a[mid] > a[hi]) lo = mid + 1; else hi = mid; }
+    System.out.println(a[lo]);
+}
+@@@END@@@
+@@@search-rotated-sorted@@@
+static void solve() {
+    int n = nextInt(), target = nextInt(); int[] a = readArray(n); int lo = 0, hi = n - 1;
+    while (lo <= hi) { int mid = lo + (hi - lo) / 2; if (a[mid] == target) { System.out.println(mid); return; }
+        if (a[lo] <= a[mid]) { if (a[lo] <= target && target < a[mid]) hi = mid - 1; else lo = mid + 1; }
+        else { if (a[mid] < target && target <= a[hi]) lo = mid + 1; else hi = mid - 1; } }
+    System.out.println(-1);
+}
+@@@END@@@
+@@@3sum@@@
+static void solve() {
+    int n = nextInt(); int[] a = readArray(n); Arrays.sort(a); List<String> out = new ArrayList<>();
+    for (int i = 0; i < n - 2; i++) { if (i > 0 && a[i] == a[i - 1]) continue; int l = i + 1, r = n - 1;
+        while (l < r) { long sum = (long) a[i] + a[l] + a[r]; if (sum == 0) { out.add(a[i] + " " + a[l] + " " + a[r]); int left = a[l], right = a[r]; while (l < r && a[l] == left) l++; while (l < r && a[r] == right) r--; } else if (sum < 0) l++; else r--; } }
+    System.out.print(String.join("\n", out));
+}
+@@@END@@@
+@@@container-most-water@@@
+static void solve() {
+    int n = nextInt(); int[] h = readArray(n); int l = 0, r = n - 1; long best = 0;
+    while (l < r) { best = Math.max(best, (long) (r - l) * Math.min(h[l], h[r])); if (h[l] < h[r]) l++; else r--; }
+    System.out.println(best);
+}
+@@@END@@@
+@@@next-permutation@@@
+static void solve() {
+    int n = nextInt(); int[] a = readArray(n); int i = n - 2;
+    while (i >= 0 && a[i] >= a[i + 1]) i--;
+    if (i >= 0) { int j = n - 1; while (a[j] <= a[i]) j--; int t = a[i]; a[i] = a[j]; a[j] = t; }
+    for (int l = i + 1, r = n - 1; l < r; l++, r--) { int t = a[l]; a[l] = a[r]; a[r] = t; }
+    System.out.println(joinInts(a));
+}
+@@@END@@@
+@@@merge-intervals@@@
+static void solve() {
+    int n = nextInt(); int[][] a = new int[n][2]; for (int i = 0; i < n; i++) { a[i][0] = nextInt(); a[i][1] = nextInt(); }
+    Arrays.sort(a, Comparator.comparingInt(x -> x[0])); List<int[]> merged = new ArrayList<>();
+    for (int[] x : a) { if (merged.isEmpty() || x[0] > merged.get(merged.size() - 1)[1]) merged.add(x.clone()); else merged.get(merged.size() - 1)[1] = Math.max(merged.get(merged.size() - 1)[1], x[1]); }
+    for (int[] x : merged) System.out.println(x[0] + " " + x[1]);
+}
+@@@END@@@
+@@@set-matrix-zeroes@@@
+static void solve() {
+    int rows = nextInt(), cols = nextInt(); int[][] a = new int[rows][cols];
+    for (int i = 0; i < rows; i++) for (int j = 0; j < cols; j++) a[i][j] = nextInt();
+    boolean firstRow = false, firstCol = false;
+    for (int j = 0; j < cols; j++) if (a[0][j] == 0) firstRow = true;
+    for (int i = 0; i < rows; i++) if (a[i][0] == 0) firstCol = true;
+    for (int i = 1; i < rows; i++) for (int j = 1; j < cols; j++) if (a[i][j] == 0) { a[i][0] = 0; a[0][j] = 0; }
+    for (int i = 1; i < rows; i++) for (int j = 1; j < cols; j++) if (a[i][0] == 0 || a[0][j] == 0) a[i][j] = 0;
+    if (firstRow) Arrays.fill(a[0], 0); if (firstCol) for (int i = 0; i < rows; i++) a[i][0] = 0;
+    for (int[] row : a) System.out.println(joinInts(row));
+}
+@@@END@@@
+@@@rotate-image@@@
+static void solve() {
+    int n = nextInt(); int[][] a = new int[n][n]; for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) a[i][j] = nextInt();
+    for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) { int t = a[i][j]; a[i][j] = a[j][i]; a[j][i] = t; }
+    for (int[] row : a) { for (int l = 0, r = n - 1; l < r; l++, r--) { int t = row[l]; row[l] = row[r]; row[r] = t; } System.out.println(joinInts(row)); }
+}
+@@@END@@@
+@@@spiral-matrix@@@
+static void solve() {
+    int rows = nextInt(), cols = nextInt(); int[][] a = new int[rows][cols]; for (int i = 0; i < rows; i++) for (int j = 0; j < cols; j++) a[i][j] = nextInt();
+    List<Integer> out = new ArrayList<>(); int top = 0, bottom = rows - 1, left = 0, right = cols - 1;
+    while (top <= bottom && left <= right) { for (int j = left; j <= right; j++) out.add(a[top][j]); top++; for (int i = top; i <= bottom; i++) out.add(a[i][right]); right--; if (top <= bottom) { for (int j = right; j >= left; j--) out.add(a[bottom][j]); bottom--; } if (left <= right) { for (int i = bottom; i >= top; i--) out.add(a[i][left]); left++; } }
+    System.out.println(joinValues(out));
+}
+@@@END@@@
+@@@reverse-list@@@
+static void solve() {
+    int n = nextInt(); int[] a = readArray(n); StringJoiner out = new StringJoiner(" "); for (int i = n - 1; i >= 0; i--) out.add(String.valueOf(a[i])); System.out.println(out);
+}
+@@@END@@@
+@@@detect-cycle@@@
+static void solve() {
+    int n = nextInt(), pos = nextInt(); readArray(n); System.out.println(n > 0 && pos >= 0 && pos < n);
+}
+@@@END@@@
+@@@merge-two-sorted-lists@@@
+static void solve() {
+    int n = nextInt(), m = nextInt(); int[] a = readArray(n), b = readArray(m); StringJoiner out = new StringJoiner(" "); int i = 0, j = 0;
+    while (i < n || j < m) { if (j == m || (i < n && a[i] <= b[j])) out.add(String.valueOf(a[i++])); else out.add(String.valueOf(b[j++])); }
+    System.out.println(out);
+}
+@@@END@@@
+@@@remove-nth-node@@@
+static void solve() {
+    int n = nextInt(), k = nextInt(); int[] a = readArray(n); if (k > 0 && k <= n) { int remove = n - k; int[] out = new int[n - 1]; for (int i = 0, j = 0; i < n; i++) if (i != remove) out[j++] = a[i]; a = out; }
+    System.out.println(a.length == 0 ? "EMPTY" : joinInts(a));
+}
+@@@END@@@
+@@@add-two-numbers@@@
+static void solve() {
+    int n = nextInt(); int[] a = readArray(n); int m = nextInt(); int[] b = readArray(m); List<Integer> out = new ArrayList<>(); int carry = 0;
+    for (int i = 0; i < Math.max(n, m) || carry != 0; i++) { int sum = carry + (i < n ? a[i] : 0) + (i < m ? b[i] : 0); out.add(sum % 10); carry = sum / 10; }
+    System.out.println(joinValues(out));
+}
+@@@END@@@
+@@@intersection-two-lists@@@
+static void solve() {
+    int a = nextInt(), b = nextInt(), shared = nextInt(); readArray(a); readArray(b); int[] common = readArray(shared); System.out.println(shared == 0 ? -1 : common[0]);
+}
+@@@END@@@
+@@@palindrome-linked-list@@@
+static void solve() {
+    int n = nextInt(); int[] a = readArray(n); boolean ok = true; for (int i = 0; i < n / 2; i++) if (a[i] != a[n - 1 - i]) ok = false; System.out.println(ok);
+}
+@@@END@@@
+@@@max-depth@@@
+static int depth(TreeNode node) { return node == null ? 0 : 1 + Math.max(depth(node.left), depth(node.right)); }
+static void solve() { int n = nextInt(); System.out.println(depth(readTree(n))); }
+@@@END@@@
+@@@validate-bst@@@
+static boolean valid(TreeNode node, long lo, long hi) { if (node == null) return true; if (node.val <= lo || node.val >= hi) return false; return valid(node.left, lo, node.val) && valid(node.right, node.val, hi); }
+static void solve() { int n = nextInt(); System.out.println(valid(readTree(n), Long.MIN_VALUE, Long.MAX_VALUE)); }
+@@@END@@@
+@@@invert-binary-tree@@@
+static TreeNode invert(TreeNode node) { if (node == null) return null; TreeNode t = node.left; node.left = invert(node.right); node.right = invert(t); return node; }
+static void solve() {
+    int n = nextInt(); TreeNode root = invert(readTree(n)); if (root == null) { System.out.println(); return; }
+    Queue<TreeNode> q = new LinkedList<>(); q.add(root); List<String> out = new ArrayList<>();
+    while (!q.isEmpty()) { TreeNode x = q.remove(); if (x == null) out.add("#"); else { out.add(String.valueOf(x.val)); q.add(x.left); q.add(x.right); } }
+    while (!out.isEmpty() && "#".equals(out.get(out.size() - 1))) out.remove(out.size() - 1); System.out.println(String.join(" ", out));
+}
+@@@END@@@
+@@@binary-tree-level-order@@@
+static void solve() { int n = nextInt(); System.out.println(joinValues(levelValues(readTree(n)))); }
+@@@END@@@
+@@@lowest-common-ancestor@@@
+static void solve() {
+    int n = nextInt(), p = nextInt(), q = nextInt(); TreeNode node = readTree(n);
+    while (node != null) { if (p < node.val && q < node.val) node = node.left; else if (p > node.val && q > node.val) node = node.right; else break; }
+    System.out.println(node == null ? -1 : node.val);
+}
+@@@END@@@
+@@@subtree-of-another-tree@@@
+static boolean contains(TreeNode root, TreeNode sub) { return root != null && (sameTree(root, sub) || contains(root.left, sub) || contains(root.right, sub)); }
+static void solve() { int n = nextInt(), m = nextInt(); TreeNode root = readTree(n), sub = readTree(m); System.out.println(sub == null || contains(root, sub)); }
+@@@END@@@
+@@@construct-binary-tree@@@
+static TreeNode build(int[] pre, int[] inord, int lo, int hi, int[] at, Map<Integer,Integer> index) {
+    if (lo > hi) return null; int value = pre[at[0]++]; TreeNode node = new TreeNode(value); int mid = index.get(value);
+    node.left = build(pre, inord, lo, mid - 1, at, index); node.right = build(pre, inord, mid + 1, hi, at, index); return node;
+}
+static void solve() { int n = nextInt(); int[] pre = readArray(n), inord = readArray(n); Map<Integer,Integer> idx = new HashMap<>(); for (int i=0;i<n;i++) idx.put(inord[i],i); System.out.println(joinValues(levelValues(build(pre,inord,0,n-1,new int[]{0},idx)))); }
+@@@END@@@
+@@@path-sum@@@
+static boolean path(TreeNode node, long remaining) { if (node == null) return false; remaining -= node.val; if (node.left == null && node.right == null) return remaining == 0; return path(node.left, remaining) || path(node.right, remaining); }
+static void solve() { long target = nextLong(); int n = nextInt(); System.out.println(path(readTree(n), target)); }
+@@@END@@@
+@@@clone-graph@@@
+static void solve() {
+    int n = nextInt(), m = nextInt(); List<TreeSet<Integer>> g = new ArrayList<>(); for (int i=0;i<=n;i++) g.add(new TreeSet<>());
+    for (int i=0;i<m;i++){int a=nextInt(),b=nextInt();g.get(a).add(b);g.get(b).add(a);}
+    for (int i=1;i<=n;i++){StringJoiner row=new StringJoiner(" ");row.add(String.valueOf(i));for(int x:g.get(i))row.add(String.valueOf(x));System.out.println(row);}
+}
+@@@END@@@
+@@@course-schedule@@@
+static void solve() {
+    int n=nextInt(),m=nextInt();List<List<Integer>> g=new ArrayList<>();for(int i=0;i<n;i++)g.add(new ArrayList<>());int[] indeg=new int[n];
+    for(int i=0;i<m;i++){int course=nextInt(),pre=nextInt();g.get(pre).add(course);indeg[course]++;}
+    Queue<Integer> q=new ArrayDeque<>();for(int i=0;i<n;i++)if(indeg[i]==0)q.add(i);int done=0;while(!q.isEmpty()){int x=q.remove();done++;for(int y:g.get(x))if(--indeg[y]==0)q.add(y);}System.out.println(done==n);
+}
+@@@END@@@
+@@@number-of-islands@@@
+static void solve() {
+    int r=nextInt(),c=nextInt();int[][]g=new int[r][c];for(int i=0;i<r;i++)for(int j=0;j<c;j++)g[i][j]=nextInt();int count=0;int[]dr={1,-1,0,0},dc={0,0,1,-1};
+    for(int i=0;i<r;i++)for(int j=0;j<c;j++)if(g[i][j]==1){count++;ArrayDeque<int[]>q=new ArrayDeque<>();q.add(new int[]{i,j});g[i][j]=0;while(!q.isEmpty()){int[]p=q.remove();for(int k=0;k<4;k++){int x=p[0]+dr[k],y=p[1]+dc[k];if(x>=0&&x<r&&y>=0&&y<c&&g[x][y]==1){g[x][y]=0;q.add(new int[]{x,y});}}}}
+    System.out.println(count);
+}
+@@@END@@@
+@@@climbing-stairs@@@
+static void solve() { int n=nextInt();long a=1,b=1;for(int i=0;i<n;i++){long t=a+b;a=b;b=t;}System.out.println(a); }
+@@@END@@@
+@@@coin-change@@@
+static void solve() { int amount=nextInt(),n=nextInt();int[]coins=readArray(n),dp=new int[amount+1];Arrays.fill(dp,amount+1);dp[0]=0;for(int coin:coins)for(int x=coin;x<=amount;x++)dp[x]=Math.min(dp[x],dp[x-coin]+1);System.out.println(dp[amount]>amount?-1:dp[amount]); }
+@@@END@@@
+@@@longest-increasing-subsequence@@@
+static void solve() { int n=nextInt();int[]a=readArray(n),tails=new int[n];int size=0;for(int x:a){int lo=0,hi=size;while(lo<hi){int mid=(lo+hi)/2;if(tails[mid]<x)lo=mid+1;else hi=mid;}tails[lo]=x;if(lo==size)size++;}System.out.println(size); }
+@@@END@@@
+@@@longest-substring@@@
+static void solve() { String s=nextToken();int[]last=new int[65536];Arrays.fill(last,-1);int left=0,best=0;for(int i=0;i<s.length();i++){char c=s.charAt(i);left=Math.max(left,last[c]+1);last[c]=i;best=Math.max(best,i-left+1);}System.out.println(best); }
+@@@END@@@
+@@@longest-palindromic-substring@@@
+static void solve() { String s=nextToken();int bestL=0,best=1;for(int center=0;center<s.length();center++)for(int mode=0;mode<2;mode++){int l=center,r=center+mode;while(l>=0&&r<s.length()&&s.charAt(l)==s.charAt(r)){if(r-l+1>best){best=r-l+1;bestL=l;}l--;r++;}}System.out.println(s.substring(bestL,bestL+best)); }
+@@@END@@@
+@@@valid-parentheses@@@
+static void solve() { String s=nextToken();Deque<Character>st=new ArrayDeque<>();boolean ok=true;for(char c:s.toCharArray()){if(c=='('||c=='['||c=='{')st.push(c);else{if(st.isEmpty()){ok=false;break;}char x=st.pop();if((c==')'&&x!='(')||(c==']'&&x!='[')||(c=='}'&&x!='{')){ok=false;break;}}}System.out.println(ok&&st.isEmpty()); }
+@@@END@@@
+@@@queue-using-stacks@@@
+static void solve() { int q=nextInt();Deque<Integer>in=new ArrayDeque<>(),out=new ArrayDeque<>();StringJoiner ans=new StringJoiner("\n");for(int i=0;i<q;i++){String op=nextToken();if(op.equals("push"))in.push(nextInt());else{if(out.isEmpty())while(!in.isEmpty())out.push(in.pop());if(op.equals("empty"))ans.add(String.valueOf(out.isEmpty()&&in.isEmpty()));else if(op.equals("pop")||op.equals("peek")){int x=out.isEmpty()?-1:(op.equals("pop")?out.pop():out.peek());ans.add(String.valueOf(x));}}}System.out.print(ans); }
+@@@END@@@
+@@@merge-sort@@@
+static void mergeSort(int[]a,int[]tmp,int l,int r){if(r-l<2)return;int m=(l+r)/2;mergeSort(a,tmp,l,m);mergeSort(a,tmp,m,r);int i=l,j=m,k=l;while(i<m||j<r)tmp[k++]=(j>=r||(i<m&&a[i]<=a[j]))?a[i++]:a[j++];for(i=l;i<r;i++)a[i]=tmp[i];}
+static void solve(){int n=nextInt();int[]a=readArray(n);mergeSort(a,new int[n],0,n);System.out.println(joinInts(a));}
+@@@END@@@
+@@@quick-sort@@@
+static void quickSort(int[]a,int l,int r){if(l>=r)return;int pivot=a[l+(r-l)/2],i=l,j=r;while(i<=j){while(a[i]<pivot)i++;while(a[j]>pivot)j--;if(i<=j){int t=a[i];a[i++]=a[j];a[j--]=t;}}if(l<j)quickSort(a,l,j);if(i<r)quickSort(a,i,r);}
+static void solve(){int n=nextInt();int[]a=readArray(n);quickSort(a,0,n-1);System.out.println(joinInts(a));}
+@@@END@@@
+@@@subsets@@@
+static void makeSubsets(int[]a,int start,List<Integer>path,List<String>out){out.add(path.isEmpty()?"-":joinValues(path));for(int i=start;i<a.length;i++){path.add(a[i]);makeSubsets(a,i+1,path,out);path.remove(path.size()-1);}}
+static void solve(){int n=nextInt();int[]a=readArray(n);Arrays.sort(a);List<String>out=new ArrayList<>();makeSubsets(a,0,new ArrayList<>(),out);System.out.print(String.join("\n",out));}
+@@@END@@@
+@@@permutations@@@
+static void makePerm(int[]a,boolean[]used,List<Integer>path,List<String>out){if(path.size()==a.length){out.add(joinValues(path));return;}for(int i=0;i<a.length;i++)if(!used[i]){used[i]=true;path.add(a[i]);makePerm(a,used,path,out);path.remove(path.size()-1);used[i]=false;}}
+static void solve(){int n=nextInt();int[]a=readArray(n);Arrays.sort(a);List<String>out=new ArrayList<>();makePerm(a,new boolean[n],new ArrayList<>(),out);System.out.print(String.join("\n",out));}
+@@@END@@@
+@@@jump-game@@@
+static void solve(){int n=nextInt();int[]a=readArray(n);int reach=0;for(int i=0;i<n&&i<=reach;i++)reach=Math.max(reach,i+a[i]);System.out.println(reach>=n-1);}
+@@@END@@@
+@@@binary-search@@@
+static void solve(){int n=nextInt(),target=nextInt();int[]a=readArray(n);int l=0,r=n-1;while(l<=r){int m=l+(r-l)/2;if(a[m]==target){System.out.println(m);return;}if(a[m]<target)l=m+1;else r=m-1;}System.out.println(-1);}
+@@@END@@@
+@@@number-of-1-bits@@@
+static void solve(){int n=nextInt();System.out.println(Integer.bitCount(n));}
+@@@END@@@

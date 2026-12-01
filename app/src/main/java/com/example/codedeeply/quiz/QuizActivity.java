@@ -8,6 +8,7 @@ import android.widget.*;
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.codedeeply.R;
 import com.example.codedeeply.model.QuizQuestion;
+import com.example.codedeeply.util.AppPreferences;
 
 import java.util.*;
 
@@ -23,6 +24,7 @@ public class QuizActivity extends AppCompatActivity {
     private String selectedLanguage;
     private CountDownTimer timer;
     private long timeLeftInMillis = 600000; // 10 minutes in milliseconds
+    private final Map<Integer, Integer> answers = new HashMap<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,6 +38,7 @@ public class QuizActivity extends AppCompatActivity {
 
         initializeViews();
         loadQuestions();
+        restoreQuizState(savedInstanceState);
         displayCurrentQuestion();
         startTimer();
     }
@@ -76,17 +79,11 @@ public class QuizActivity extends AppCompatActivity {
     }
 
     private void showExitConfirmation() {
-        if (timer != null) {
-            timer.cancel();
-        }
-
         new androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("Exit Quiz")
             .setMessage("Are you sure you want to exit? Your progress will be lost.")
             .setPositiveButton("Exit", (dialog, which) -> finish())
-            .setNegativeButton("Cancel", (dialog, which) -> {
-                startTimer(); // Restart timer if canceled
-            })
+            .setNegativeButton("Cancel", (dialog, which) -> { })
             .show();
     }
 
@@ -114,6 +111,9 @@ public class QuizActivity extends AppCompatActivity {
                 break;
             case "css":
                 loadCssQuestions();
+                break;
+            case "sql":
+                loadSqlQuestions();
                 break;
             default:
                 loadGeneralQuestions();
@@ -1022,6 +1022,59 @@ public class QuizActivity extends AppCompatActivity {
         ));
     }
 
+    private void loadSqlQuestions() {
+        questions.add(new QuizQuestion("What does SQL stand for?",
+                new String[]{"Structured Query Language", "Simple Query Language", "Standard Question List", "System Query Logic"}, 0));
+        questions.add(new QuizQuestion("Which statement reads data from a table?",
+                new String[]{"GET", "SELECT", "READ", "FETCH ALL"}, 1));
+        questions.add(new QuizQuestion("Which clause filters rows?",
+                new String[]{"WHERE", "ORDER BY", "GROUP BY", "VALUES"}, 0));
+        questions.add(new QuizQuestion("Which command adds a new row?",
+                new String[]{"UPDATE", "INSERT", "ALTER", "CREATE"}, 1));
+        questions.add(new QuizQuestion("What does a primary key do?",
+                new String[]{"Sorts every query", "Uniquely identifies a row", "Encrypts a table", "Counts columns"}, 1));
+        questions.add(new QuizQuestion("Which clause sorts query results?",
+                new String[]{"WHERE", "HAVING", "ORDER BY", "JOIN"}, 2));
+        questions.add(new QuizQuestion("Which command changes existing row values?",
+                new String[]{"UPDATE", "INSERT", "DROP", "SELECT"}, 0));
+        questions.add(new QuizQuestion("Which join keeps only matching rows from both tables?",
+                new String[]{"INNER JOIN", "CROSS JOIN", "LEFT JOIN", "FULL JOIN"}, 0));
+        questions.add(new QuizQuestion("Which data type is commonly used for text in SQLite?",
+                new String[]{"TEXT", "STRING", "CHARACTERSET", "WORDS"}, 0));
+        questions.add(new QuizQuestion("What does DELETE without WHERE do?",
+                new String[]{"Deletes the table", "Deletes all rows", "Deletes one row", "It is invalid"}, 1));
+    }
+
+    private void restoreQuizState(Bundle state) {
+        if (state == null) return;
+        currentQuestionIndex = Math.max(0, Math.min(state.getInt("question_index", 0), questions.size() - 1));
+        score = state.getInt("score", 0);
+        timeLeftInMillis = state.getLong("time_left", timeLeftInMillis);
+        ArrayList<Integer> answerKeys = state.getIntegerArrayList("answer_keys");
+        ArrayList<Integer> answerValues = state.getIntegerArrayList("answer_values");
+        if (answerKeys != null && answerValues != null) {
+            for (int i = 0; i < Math.min(answerKeys.size(), answerValues.size()); i++) {
+                answers.put(answerKeys.get(i), answerValues.get(i));
+            }
+        }
+        recalculateScore();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt("question_index", currentQuestionIndex);
+        int selectedId = optionsRadioGroup.getCheckedRadioButtonId();
+        if (selectedId >= 0 && currentQuestionIndex < questions.size()) {
+            answers.put(currentQuestionIndex, selectedId);
+            recalculateScore();
+        }
+        outState.putInt("score", score);
+        outState.putLong("time_left", timeLeftInMillis);
+        outState.putIntegerArrayList("answer_keys", new ArrayList<>(answers.keySet()));
+        outState.putIntegerArrayList("answer_values", new ArrayList<>(answers.values()));
+    }
+
     private void displayCurrentQuestion() {
         if (currentQuestionIndex >= questions.size()) {
             showResults();
@@ -1054,6 +1107,10 @@ public class QuizActivity extends AppCompatActivity {
             radioButton.setTextSize(14);
             optionsRadioGroup.addView(radioButton);
         }
+        Integer savedAnswer = answers.get(currentQuestionIndex);
+        if (savedAnswer != null) {
+            optionsRadioGroup.check(savedAnswer);
+        }
 
         // Update button text
         if (currentQuestionIndex == questions.size() - 1) {
@@ -1070,7 +1127,7 @@ public class QuizActivity extends AppCompatActivity {
         }
 
         // Initially disable next button until an option is selected
-        btnNext.setEnabled(false);
+        btnNext.setEnabled(savedAnswer != null);
 
         // Enable next button when an option is selected
         optionsRadioGroup.setOnCheckedChangeListener((group, checkedId) ->
@@ -1089,15 +1146,19 @@ public class QuizActivity extends AppCompatActivity {
             return;
         }
 
-        // Check if answer is correct
+        Integer previousAnswer = answers.put(currentQuestionIndex, selectedId);
+        recalculateScore();
+
+        // Show feedback only when the answer was first submitted or changed.
         QuizQuestion currentQuestion = questions.get(currentQuestionIndex);
-        if (selectedId == currentQuestion.correct) {
-            score++;
-            Toast.makeText(this, "Correct! ✅", Toast.LENGTH_SHORT).show();
-        } else {
-            String correctAnswer = currentQuestion.options[currentQuestion.correct];
-            Toast.makeText(this, "Incorrect. The correct answer was: " + correctAnswer,
-                Toast.LENGTH_LONG).show();
+        if (previousAnswer == null || previousAnswer != selectedId) {
+            if (selectedId == currentQuestion.correct) {
+                Toast.makeText(this, "Correct! ✅", Toast.LENGTH_SHORT).show();
+            } else {
+                String correctAnswer = currentQuestion.options[currentQuestion.correct];
+                Toast.makeText(this, "Incorrect. The correct answer was: " + correctAnswer,
+                        Toast.LENGTH_LONG).show();
+            }
         }
 
         // Move to next question
@@ -1111,6 +1172,9 @@ public class QuizActivity extends AppCompatActivity {
 
     private void onPreviousClick() {
         if (currentQuestionIndex > 0) {
+            int selectedId = optionsRadioGroup.getCheckedRadioButtonId();
+            if (selectedId != -1) answers.put(currentQuestionIndex, selectedId);
+            recalculateScore();
             currentQuestionIndex--;
             displayCurrentQuestion();
         }
@@ -1142,6 +1206,11 @@ public class QuizActivity extends AppCompatActivity {
     }
 
     private void showResults() {
+        int selectedId = optionsRadioGroup.getCheckedRadioButtonId();
+        if (selectedId >= 0 && currentQuestionIndex < questions.size()) {
+            answers.put(currentQuestionIndex, selectedId);
+            recalculateScore();
+        }
         if (timer != null) {
             timer.cancel();
         }
@@ -1152,6 +1221,16 @@ public class QuizActivity extends AppCompatActivity {
         intent.putExtra("language", selectedLanguage);
         startActivity(intent);
         finish();
+    }
+
+    private void recalculateScore() {
+        score = 0;
+        for (Map.Entry<Integer, Integer> answer : answers.entrySet()) {
+            int index = answer.getKey();
+            if (index >= 0 && index < questions.size() && answer.getValue() == questions.get(index).correct) {
+                score++;
+            }
+        }
     }
 
     @Override

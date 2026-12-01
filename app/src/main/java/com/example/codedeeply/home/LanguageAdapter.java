@@ -1,12 +1,14 @@
 package com.example.codedeeply.home;
 
 import android.graphics.drawable.GradientDrawable;
+import android.content.SharedPreferences;
 import android.view.*;
 import android.widget.*;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.codedeeply.R;
+import com.example.codedeeply.util.AccountPreferences;
 import com.example.codedeeply.model.Language;
 import java.util.*;
 
@@ -16,36 +18,15 @@ public class LanguageAdapter extends RecyclerView.Adapter<LanguageAdapter.Langua
         void onLanguageClick(Language language);
     }
 
-    private List<Language> languageList;
+    private final List<Language> languageList;
+    private final List<Language> allLanguages;
     private LanguageClickListener clickListener;
-    private int[][] gradientColors;
+    private SharedPreferences favorites;
 
     public LanguageAdapter(List<Language> languageList, LanguageClickListener clickListener) {
-        this.languageList = languageList;
+        this.languageList = new ArrayList<>(languageList);
+        this.allLanguages = new ArrayList<>(languageList);
         this.clickListener = clickListener;
-        initializeGradients();
-    }
-
-    private void initializeGradients() {
-        // Define gradient pairs for each language
-        gradientColors = new int[][] {
-            // Python: Blue to Teal
-            {R.color.gradient_python_start, R.color.gradient_python_end},
-            // Java: Dark Blue to Orange
-            {R.color.gradient_java_start, R.color.gradient_java_end},
-            // JavaScript: Yellow to Gold
-            {R.color.gradient_javascript_start, R.color.gradient_javascript_end},
-            // C++: Blue to Purple
-            {R.color.gradient_cpp_start, R.color.gradient_cpp_end},
-            // C: Gray to Dark Gray
-            {R.color.gradient_c_start, R.color.gradient_c_end},
-            // HTML: Orange to Red
-            {R.color.gradient_html_start, R.color.gradient_html_end},
-            // CSS: Blue to Light Blue
-            {R.color.gradient_css_start, R.color.gradient_css_end},
-            // SQL: Teal to Blue
-            {R.color.gradient_sql_start, R.color.gradient_sql_end}
-        };
     }
 
     @NonNull
@@ -53,6 +34,7 @@ public class LanguageAdapter extends RecyclerView.Adapter<LanguageAdapter.Langua
     public LanguageViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext())
             .inflate(R.layout.item_language_card, parent, false);
+        if (favorites == null) favorites = AccountPreferences.get(parent.getContext(), "language_favorites");
         return new LanguageViewHolder(view);
     }
 
@@ -70,6 +52,7 @@ public class LanguageAdapter extends RecyclerView.Adapter<LanguageAdapter.Langua
         // Favorite button click
         holder.ivFavorite.setOnClickListener(v -> {
             language.setFavorite(!language.isFavorite());
+            favorites.edit().putBoolean(language.getName().toLowerCase(Locale.ROOT), language.isFavorite()).apply();
             updateFavoriteIcon(holder.ivFavorite, language.isFavorite());
         });
     }
@@ -80,14 +63,22 @@ public class LanguageAdapter extends RecyclerView.Adapter<LanguageAdapter.Langua
         );
         imageView.setColorFilter(
             isFavorite ?
-                ContextCompat.getColor(imageView.getContext(), R.color.error) :
-                android.graphics.Color.WHITE
+            ContextCompat.getColor(imageView.getContext(), R.color.error) :
+                ContextCompat.getColor(imageView.getContext(), R.color.text_secondary)
         );
     }
 
     @Override
     public int getItemCount() {
         return languageList.size();
+    }
+
+    public void setLanguages(List<Language> languages) {
+        allLanguages.clear();
+        allLanguages.addAll(languages);
+        languageList.clear();
+        languageList.addAll(languages);
+        notifyDataSetChanged();
     }
 
     class LanguageViewHolder extends RecyclerView.ViewHolder {
@@ -111,6 +102,8 @@ public class LanguageAdapter extends RecyclerView.Adapter<LanguageAdapter.Langua
         }
 
         void bind(Language language, int position) {
+            if (favorites != null) language.setFavorite(
+                    favorites.getBoolean(language.getName().toLowerCase(Locale.ROOT), language.isFavorite()));
             nameTextView.setText(language.getName());
             descriptionTextView.setText(language.getDescription());
 
@@ -129,81 +122,24 @@ public class LanguageAdapter extends RecyclerView.Adapter<LanguageAdapter.Langua
             // Set favorite icon
             updateFavoriteIcon(ivFavorite, language.isFavorite());
 
-            // Set progress
-            int progress = getDemoProgress(language.getName());
-            progressBar.setProgress(progress);
-            progressTextView.setText(progress + "%");
+            // The app has no persisted per-language progress yet; avoid displaying invented data.
+            progressBar.setVisibility(View.GONE);
+            progressTextView.setVisibility(View.GONE);
 
             // Set difficulty
             difficultyTextView.setText(language.getDifficultyText());
 
-            // Set gradient background
-            setGradientBackground(position, language.getName());
+            setCardBackground();
         }
 
-        private void setGradientBackground(int position, String languageName) {
-            int[] colors = getGradientForLanguage(languageName, position);
-
-            GradientDrawable gradient = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                colors
-            );
-            gradient.setCornerRadius(12f);
-
-            gradientLayout.setBackground(gradient);
+        private void setCardBackground() {
+            GradientDrawable background = new GradientDrawable();
+            background.setColor(ContextCompat.getColor(itemView.getContext(), R.color.surface));
+            background.setCornerRadius(18f);
+            background.setStroke(1, ContextCompat.getColor(itemView.getContext(), R.color.divider));
+            gradientLayout.setBackground(background);
         }
 
-        private int[] getGradientForLanguage(String languageName, int position) {
-            switch (languageName.toLowerCase()) {
-                case "python":
-                    return new int[] {
-                        ContextCompat.getColor(itemView.getContext(), R.color.gradient_python_start),
-                        ContextCompat.getColor(itemView.getContext(), R.color.gradient_python_end)
-                    };
-                case "java":
-                    return new int[] {
-                        ContextCompat.getColor(itemView.getContext(), R.color.gradient_java_start),
-                        ContextCompat.getColor(itemView.getContext(), R.color.gradient_java_end)
-                    };
-                case "javascript":
-                    return new int[] {
-                        ContextCompat.getColor(itemView.getContext(), R.color.gradient_javascript_start),
-                        ContextCompat.getColor(itemView.getContext(), R.color.gradient_javascript_end)
-                    };
-                case "c++":
-                    return new int[] {
-                        ContextCompat.getColor(itemView.getContext(), R.color.gradient_cpp_start),
-                        ContextCompat.getColor(itemView.getContext(), R.color.gradient_cpp_end)
-                    };
-                case "c":
-                    return new int[] {
-                        ContextCompat.getColor(itemView.getContext(), R.color.gradient_c_start),
-                        ContextCompat.getColor(itemView.getContext(), R.color.gradient_c_end)
-                    };
-                case "html":
-                    return new int[] {
-                        ContextCompat.getColor(itemView.getContext(), R.color.gradient_html_start),
-                        ContextCompat.getColor(itemView.getContext(), R.color.gradient_html_end)
-                    };
-                case "css":
-                    return new int[] {
-                        ContextCompat.getColor(itemView.getContext(), R.color.gradient_css_start),
-                        ContextCompat.getColor(itemView.getContext(), R.color.gradient_css_end)
-                    };
-                case "sql":
-                    return new int[] {
-                        ContextCompat.getColor(itemView.getContext(), R.color.gradient_sql_start),
-                        ContextCompat.getColor(itemView.getContext(), R.color.gradient_sql_end)
-                    };
-                default:
-                    // Use position-based gradient for unknown languages
-                    int colorIndex = position % gradientColors.length;
-                    return new int[] {
-                        ContextCompat.getColor(itemView.getContext(), gradientColors[colorIndex][0]),
-                        ContextCompat.getColor(itemView.getContext(), gradientColors[colorIndex][1])
-                    };
-            }
-        }
     }
 
     private int getLanguageIcon(String languageName) {
@@ -220,37 +156,20 @@ public class LanguageAdapter extends RecyclerView.Adapter<LanguageAdapter.Langua
         }
     }
 
-    private int getDemoProgress(String languageName) {
-        switch (languageName.toLowerCase()) {
-            case "python": return 85;
-            case "java": return 65;
-            case "javascript": return 75;
-            case "c++": return 45;
-            case "c": return 40;
-            case "html": return 95;
-            case "css": return 90;
-            case "sql": return 70;
-            default: return (int) (Math.random() * 100);
-        }
-    }
-
     public void filter(String query) {
-        List<Language> filteredList = new ArrayList<>();
-        if (query == null || query.isEmpty()) {
-            filteredList.addAll(languageList);
+        // Filter from the unchanged source list so clearing search restores every language.
+        languageList.clear();
+        if (query == null || query.trim().isEmpty()) {
+            languageList.addAll(allLanguages);
         } else {
             String lowerCaseQuery = query.toLowerCase().trim();
-            for (Language language : languageList) {
-                if (language.getName().toLowerCase().contains(lowerCaseQuery) ||
-                    language.getDescription().toLowerCase().contains(lowerCaseQuery)) {
-                    filteredList.add(language);
+            for (Language language : allLanguages) {
+                if (language.getName().toLowerCase().contains(lowerCaseQuery)
+                        || language.getDescription().toLowerCase().contains(lowerCaseQuery)) {
+                    languageList.add(language);
                 }
             }
         }
-
-        // Update the list
-        languageList.clear();
-        languageList.addAll(filteredList);
         notifyDataSetChanged();
     }
 }

@@ -3,11 +3,14 @@ package com.example.codedeeply.editor;
 import android.content.Context;
 import android.graphics.Color;
 import android.text.Editable;
+import android.text.Spannable;
 import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
+import android.text.InputType;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -85,7 +88,8 @@ public class CodeEditorView extends LinearLayout {
         lineNumbers.setTypeface(getTypeface("monospace"));
         lineNumbers.setPadding(16, 16, 16, 16);
         lineNumbers.setGravity(Gravity.TOP | Gravity.END);
-        lineNumbers.setBackgroundColor(Color.parseColor("#F9FAFB"));
+        lineNumbers.setBackgroundColor(backgroundColor);
+        lineNumbers.setVerticalScrollBarEnabled(false);
         lineNumbers.setText("1\n");
 
         addView(lineNumbers);
@@ -104,16 +108,26 @@ public class CodeEditorView extends LinearLayout {
         codeEditor.setPadding(16, 16, 16, 16);
         codeEditor.setBackgroundColor(backgroundColor);
         codeEditor.setGravity(Gravity.TOP | Gravity.START);
-        codeEditor.setHorizontallyScrolling(true);
+        // Wrap long lines on phones so the insertion point and code stay visible.
+        codeEditor.setHorizontallyScrolling(false);
         codeEditor.setSingleLine(false);
+        codeEditor.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         codeEditor.setLines(10);
         codeEditor.setMinLines(10);
         codeEditor.setMaxLines(100);
-        codeEditor.setTextIsSelectable(true);
+        // Text selection mode can replace the editor's input behavior on some Android versions.
+        codeEditor.setTextIsSelectable(false);
+        codeEditor.setFocusable(true);
+        codeEditor.setFocusableInTouchMode(true);
         codeEditor.setCursorVisible(true);
+        codeEditor.setVerticalScrollBarEnabled(true);
 
         // Remove default EditText background
         codeEditor.setBackground(null);
+        codeEditor.setOnScrollChangeListener((view, scrollX, scrollY, oldScrollX, oldScrollY) ->
+                lineNumbers.scrollTo(0, scrollY));
     }
 
     private void createHorizontalScrollView() {
@@ -146,7 +160,10 @@ public class CodeEditorView extends LinearLayout {
 
     private void updateLineNumbers() {
         String text = codeEditor.getText().toString();
-        int lines = text.isEmpty() ? 1 : text.split("\n").length;
+        int lines = 1;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) == '\n') lines++;
+        }
 
         StringBuilder lineNumbersText = new StringBuilder();
         for (int i = 1; i <= lines; i++) {
@@ -157,22 +174,24 @@ public class CodeEditorView extends LinearLayout {
     }
 
     private void applySyntaxHighlighting() {
-        String text = codeEditor.getText().toString();
-        if (text.isEmpty()) return;
+        Editable text = codeEditor.getText();
+        ForegroundColorSpan[] oldSpans = text.getSpans(0, text.length(), ForegroundColorSpan.class);
+        for (ForegroundColorSpan span : oldSpans) text.removeSpan(span);
+        if (text.length() == 0) return;
 
-        // Save cursor position
-        int selectionStart = codeEditor.getSelectionStart();
-        int selectionEnd = codeEditor.getSelectionEnd();
+        applyPattern(text, keywordPattern, keywordColor);
+        applyPattern(text, numberPattern, numberColor);
+        applyPattern(text, stringPattern, stringColor);
+        applyPattern(text, commentPattern, commentColor);
+    }
 
-        // Create spannable string with syntax highlighting
-        // This is a simplified implementation
-        // In a real app, you'd use SpannableStringBuilder
-
-        // For now, we'll just update the text color for demonstration
-        // Full syntax highlighting would require a more complex implementation
-
-        // Reset cursor position
-        codeEditor.setSelection(selectionStart, selectionEnd);
+    private void applyPattern(Editable text, Pattern pattern, int color) {
+        if (pattern == null || pattern.pattern().isEmpty()) return;
+        java.util.regex.Matcher matcher = pattern.matcher(text);
+        while (matcher.find()) {
+            text.setSpan(new ForegroundColorSpan(color), matcher.start(), matcher.end(),
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
     }
 
     private void initializePatterns(String language) {
@@ -228,6 +247,20 @@ public class CodeEditorView extends LinearLayout {
                 commentPattern = Pattern.compile("//.*|/\\*[\\s\\S]*?\\*/");
                 stringPattern = Pattern.compile("\"[^\"]*\"|'[^']*'|`[^`]*`");
                 numberPattern = Pattern.compile("\\b\\d+(\\.\\d+)?\\b");
+                break;
+
+            case "html":
+                keywordPattern = Pattern.compile("</?[a-zA-Z][^>]*?>");
+                commentPattern = Pattern.compile("<!--[\\s\\S]*?-->");
+                stringPattern = Pattern.compile("\\b[a-zA-Z_:][-a-zA-Z0-9_:.]*(?=\\s*=)|\"[^\"]*\"|'[^']*'");
+                numberPattern = Pattern.compile("\\b\\d+(?:\\.\\d+)?(?:px|em|rem|%|vh|vw)?\\b");
+                break;
+
+            case "css":
+                keywordPattern = Pattern.compile("(?m)(?:^|[;{])\\s*[-a-zA-Z]+(?=\\s*:)|\\b(important|inherit|initial|unset|auto|none|block|flex|grid|relative|absolute|fixed)\\b");
+                commentPattern = Pattern.compile("/\\*[\\s\\S]*?\\*/");
+                stringPattern = Pattern.compile("\"[^\"]*\"|'[^']*'");
+                numberPattern = Pattern.compile("\\b\\d+(?:\\.\\d+)?(?:px|em|rem|%|vh|vw|deg|s|ms)?\\b");
                 break;
 
             default:
@@ -308,13 +341,13 @@ public class CodeEditorView extends LinearLayout {
     public void setTheme(String theme) {
         switch (theme.toLowerCase()) {
             case "dark":
-                backgroundColor = Color.parseColor("#1F2937");
-                defaultColor = Color.parseColor("#F9FAFB");
-                lineNumberColor = Color.parseColor("#9CA3AF");
-                keywordColor = Color.parseColor("#F87171");
-                commentColor = Color.parseColor("#9CA3AF");
-                stringColor = Color.parseColor("#34D399");
-                numberColor = Color.parseColor("#A78BFA");
+                backgroundColor = Color.parseColor("#1A1D30");
+                defaultColor = Color.parseColor("#F2F3FA");
+                lineNumberColor = Color.parseColor("#858BA8");
+                keywordColor = Color.parseColor("#FF7B72");
+                commentColor = Color.parseColor("#9DA4B7");
+                stringColor = Color.parseColor("#7EE787");
+                numberColor = Color.parseColor("#B392F0");
                 break;
 
             case "light":
@@ -331,8 +364,9 @@ public class CodeEditorView extends LinearLayout {
 
         codeEditor.setTextColor(defaultColor);
         codeEditor.setBackgroundColor(backgroundColor);
+        setBackgroundColor(backgroundColor);
         lineNumbers.setTextColor(lineNumberColor);
-        lineNumbers.setBackgroundColor(Color.parseColor("#F9FAFB"));
+        lineNumbers.setBackgroundColor(backgroundColor);
 
         applySyntaxHighlighting();
     }

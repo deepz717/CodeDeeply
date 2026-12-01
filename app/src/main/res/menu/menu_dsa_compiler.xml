@@ -27,6 +27,18 @@
         app:showAsAction="ifRoom" />
 
     <item
+        android:id="@+id/menu_notes"
+        android:title="Notes"
+        android:icon="@drawable/ic_notes"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_bookmark"
+        android:title="Bookmark"
+        android:icon="@drawable/ic_bookmark_outline"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/menu_settings"
         android:title="Settings"
         android:icon="@drawable/ic_settings"
